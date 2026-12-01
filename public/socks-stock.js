@@ -82,6 +82,17 @@
           for (const [sku, q] of mine) add(sku).qty[k] = q;
         }
       }
+      // 同じ商品 (モデル・カラー・サイズが同じ) で品番が分かれているもの (例: CP0001(GY,S) と CP0001(GY,S,24)) は 1 行にまとめる
+      const same = new Map();
+      for (const [code, it] of [...byCode.entries()].sort((a, b) => a[0].length - b[0].length || a[0].localeCompare(b[0], "en"))) {
+        if (!it.color && !it.size) continue; // 商品名から読み取れないものはまとめない
+        const k = [it.model, it.color, it.size].map((x) => String(x).toLowerCase().replace(/\s+/g, " ").trim()).join("|");
+        const first = same.get(k);
+        if (!first) { same.set(k, it); continue; }
+        it.qty.forEach((q, i) => (first.qty[i] += q));
+        (first.codes = first.codes || []).push(code); // Sales はまとめた品番すべての合計
+        byCode.delete(code);
+      }
       const mk = (it) => it.model.replace(/^VFF\s+/, "").toLowerCase();
       const cfirst = new Map();
       const items = [...byCode.values()].sort((a, b) => a.code.localeCompare(b.code, "en"));

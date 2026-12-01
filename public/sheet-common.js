@@ -93,7 +93,7 @@
       const s = salesOf(it);
       const tq = total(it);
       const on = rsel(tbody).has(rkey(it));
-      return `<tr data-k="${esc(rkey(it))}"${on ? ' class="rsel"' : ""}><td class="chk"><input type="checkbox" class="o-chk"${on ? " checked" : ""} aria-label="${esc(`${modelOf(it)} ${it.color} ${it.size}`)}"></td><td title="${esc(it.code || "")}">${esc(modelOf(it))}</td><td>${esc(it.color)}</td><td class="c">${esc(it.size)}</td>
+      return `<tr data-k="${esc(rkey(it))}"${on ? ' class="rsel"' : ""}><td class="chk"><input type="checkbox" class="o-chk"${on ? " checked" : ""} aria-label="${esc(`${modelOf(it)} ${it.color} ${it.size}`)}"></td><td title="${esc([it.code, ...(it.codes || [])].filter(Boolean).join(" / "))}">${esc(modelOf(it))}</td><td>${esc(it.color)}</td><td class="c">${esc(it.size)}</td>
         <td class="c info info-now">${s == null ? "" : nf(s)}</td>
         <td class="c q ct">${nf(tq)}</td>
         ${order.map((i) => { const q = it.qty[i] || 0; return `<td class="c q ${lv(q)}" data-loc="${i}"${q < 0 ? ` title="${esc(t("vivo.negTitle"))}"` : ""}>${nf(q)}</td>`; }).join("")}</tr>`;
@@ -293,7 +293,7 @@
   /* ---------- Excel 出力 (VFF と同じ形式。app.js の EXPORT_STOCK) ---------- */
   const ctxs = new WeakMap(); // table → 最後に描いた内容
   const brandOf = (table) => { const v = table.closest("section.view"); const k = v ? v.id.replace(/^view-/, "") : ""; return k ? k[0].toUpperCase() + k.slice(1) : ""; };
-  const asItems = (ctx, list, locs) => list.map((it) => ({ code: it.code, model: ctx.modelOf(it), color: it.color, size: it.size, q: locs.map((i) => it.qty[i] || 0) }));
+  const asItems = (ctx, list, locs) => list.map((it) => ({ code: [it.code, ...(it.codes || [])].join(" / "), model: ctx.modelOf(it), color: it.color, size: it.size, q: locs.map((i) => it.qty[i] || 0) }));
   const doExport = (table, list, locs) => {
     const ctx = ctxs.get(table);
     if (!ctx || !window.EXPORT_STOCK) return;
