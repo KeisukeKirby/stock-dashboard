@@ -910,7 +910,7 @@
           const q = q_[g];
           const tot = g >= data.stores.length;
           return colKinds(g).map((k) => {
-            if (k === "qty") return `<td class="c q${tot ? " b" : ` ${q < 0 ? "lvn" : q === 0 ? "lv0" : q === 1 ? "lv1" : "lv2"}`}${isHl(it, g, "qty") ? " hl" : ""}${gcls(g)}"${g === poIdx() && it._poLines ? ` title="${esc(poTitle(it))}"` : ""}>${nf(q)}</td>`;
+            if (k === "qty") return `<td class="c q${tot ? " b" : ` ${q < 0 ? "lvn" : q === 0 ? "lv0" : q === 1 ? "lv1" : "lv2"}`}${isHl(it, g, "qty") ? " hl" : ""}${gcls(g)}" data-g="${g}"${g === poIdx() && it._poLines ? ` title="${esc(poTitle(it))}"` : ""}>${nf(q)}</td>`;
             if (k === "rate") return `<td class="c rate${gcls(g)}">${fmtRate(rowRate(it, g))}</td>`;
             if (k === "sales") return `<td class="c sales${gcls(g)}">${nf(rowSalesTotal(it))}</td>`;
             if (k === "mos") return `<td class="c mos${gcls(g)}" data-g="${g}">${fmtMos(mos(q, rowRate(it, g)))}</td>`;
@@ -2174,6 +2174,110 @@
 
   /* ---------- CSV ---------- */
   // 表の中身 (見出し + 行) を画面と同じ並びで作る。CSV と、チェックした行のコピーに使う
+  /* ---------- 選んだ範囲 (ドラッグ) / チェックした行の在庫を、拠点ごとのリストで Excel に出力 ---------- */
+  // 在庫の拠点 = 店舗・Office・Event・委託先 + マレーシア (JB・KL)。Store Total・Outstanding PO・Company Total は除く
+  const isStockLoc = (g) => g < data.stores.length || isMyG(g);
+  const locName = (g) => (isMyG(g) ? `${groups[g]} (Malaysia)` : groups[g]);
+  const visibleLocs = () => restG().filter((g) => isStockLoc(g) && colKinds(g).includes("qty"));
+  function selectionForExport() {
+    const { r0, r1, c0, c1 } = selRange();
+    const rows = bodyRows();
+    const ids = [], gs = new Set();
+    for (let r = r0; r <= r1 && r < rows.length; r++) {
+      const tr = rows[r];
+      if (!tr.dataset.id) continue;
+      ids.push(+tr.dataset.id);
+      for (let c = c0; c <= c1; c++) {
+        const td = tr.cells[c];
+        if (td && td.dataset.g != null && isStockLoc(+td.dataset.g)) gs.add(+td.dataset.g);
+      }
+    }
+    // 在庫の列を選んでいないとき (モデル名だけなど) は、表示中の全拠点
+    const locs = gs.size ? visibleLocs().filter((g) => gs.has(g)) : visibleLocs();
+    return { items: ids.map((id) => data.items[id]), locs };
+  }
+  async function exportStockList(items, locs) {
+    if (!items.length || !locs.length) return;
+    try {
+      const ExcelJS = await loadExcelJs();
+      const wb = new ExcelJS.Workbook();
+      const now = new Date();
+      const th = (d) => d.toLocaleString("en-GB", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+      const qOf = (it, g) => rowQty(it)[g] || 0;
+      const total = sum(items.flatMap((it) => locs.map((g) => Math.max(0, qOf(it, g)))));
+      const border = { style: "thin", color: { argb: "FFBFC7D5" } };
+      const box = { top: border, bottom: border, left: border, right: border };
+      const headFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F4E79" } };
+      const subFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8EEF7" } };
+      const totFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF2CC" } };
+      const meta = (ws, title) => {
+        ws.addRow([title]).font = { bold: true, size: 14 };
+        ws.addRow(["Exported", `${th(now)} (Thai time)`]);
+        ws.addRow(["Stock as of", shownZort ? `${th(new Date(shownZort))} (Thai time, Zort)` : $("asof").textContent]);
+        ws.addRow(["Locations", locs.map(locName).join(", ")]);
+        ws.addRow(["SKUs / pairs", `${fmt(items.length)} SKUs · ${fmt(total)} pairs`]);
+        for (let r = 2; r <= 5; r++) ws.getRow(r).getCell(1).font = { bold: true, color: { argb: "FF555555" } };
+        ws.addRow([]);
+      };
+      const header = (ws, cols) => {
+        const r = ws.addRow(cols);
+        r.eachCell((c) => { c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = headFill; c.border = box; c.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; });
+        r.height = 20;
+        return r.number;
+      };
+      // シート 1: 拠点ごとのリスト (在庫のある SKU だけ。拠点ごとの小計・総合計)
+      const ws = wb.addWorksheet("By location", { views: [{ state: "frozen", ySplit: 7 }] });
+      ws.columns = [{ width: 24 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 8 }, { width: 9 }];
+      meta(ws, "Stock List by Location");
+      const h1 = header(ws, ["Location", "Code", "Model", "Color", "Size", "Qty"]);
+      for (const g of locs) {
+        const list = items.filter((it) => qOf(it, g) > 0);
+        if (!list.length) continue; // 在庫のない拠点は出さない
+        list.forEach((it, n) => {
+          const r = ws.addRow([n === 0 ? locName(g) : "", it.code || "", shortModel(it.model), it.color, it.size, qOf(it, g)]);
+          r.eachCell({ includeEmpty: true }, (c) => (c.border = box));
+          r.getCell(1).font = { bold: true };
+          r.getCell(5).alignment = r.getCell(6).alignment = { horizontal: "center" };
+        });
+        const sr = ws.addRow([`${locName(g)} total`, "", "", "", `${fmt(list.length)} SKU`, sum(list.map((it) => qOf(it, g)))]);
+        sr.eachCell({ includeEmpty: true }, (c) => { c.fill = subFill; c.font = { bold: true }; c.border = box; });
+        sr.getCell(5).alignment = sr.getCell(6).alignment = { horizontal: "center" };
+      }
+      const gr = ws.addRow(["Grand total", "", "", "", "", total]);
+      gr.eachCell({ includeEmpty: true }, (c) => { c.fill = totFill; c.font = { bold: true }; c.border = box; });
+      gr.getCell(6).alignment = { horizontal: "center" };
+      ws.autoFilter = { from: { row: h1, column: 1 }, to: { row: h1, column: 6 } };
+      // シート 2: SKU × 拠点の表 (選んだ SKU すべて。0 は空欄)
+      const w2 = wb.addWorksheet("By SKU", { views: [{ state: "frozen", xSplit: 4, ySplit: 7 }] });
+      w2.columns = [{ width: 22 }, { width: 22 }, { width: 22 }, { width: 8 }, ...locs.map(() => ({ width: 12 })), { width: 10 }];
+      meta(w2, "Stock List by SKU");
+      const h2 = header(w2, ["Code", "Model", "Color", "Size", ...locs.map(locName), "Total"]);
+      for (const it of items) {
+        const qs = locs.map((g) => qOf(it, g));
+        const r = w2.addRow([it.code || "", shortModel(it.model), it.color, it.size, ...qs.map((q) => q || null), sum(qs.map((q) => Math.max(0, q)))]);
+        r.eachCell({ includeEmpty: true }, (c, col) => { c.border = box; if (col >= 4) c.alignment = { horizontal: "center" }; });
+        r.getCell(locs.length + 5).font = { bold: true };
+      }
+      const t2 = w2.addRow(["Total", "", "", "", ...locs.map((g) => sum(items.map((it) => Math.max(0, qOf(it, g))))), total]);
+      t2.eachCell({ includeEmpty: true }, (c, col) => { c.fill = totFill; c.font = { bold: true }; c.border = box; if (col >= 4) c.alignment = { horizontal: "center" }; });
+      w2.autoFilter = { from: { row: h2, column: 1 }, to: { row: h2, column: locs.length + 5 } };
+      const out = await wb.xlsx.writeBuffer();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+      const p2 = (n) => String(n).padStart(2, "0");
+      const bk = new Date(now.getTime() + 7 * 3600000); // タイ時間
+      a.download = `Stock_list_${bk.getUTCFullYear()}${p2(bk.getUTCMonth() + 1)}${p2(bk.getUTCDate())}_${p2(bk.getUTCHours())}${p2(bk.getUTCMinutes())}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (err) {
+      console.error(err);
+      alert(t("xlsx.fail"));
+    }
+  }
+  $("selXlsx").addEventListener("click", () => { if (sel) { const { items, locs } = selectionForExport(); exportStockList(items, locs); } });
+  $("rowXlsx").addEventListener("click", () => exportStockList(selectedItems(), visibleLocs()));
   function tableMatrix(rows) {
     const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const LBL = { qty: "Quantity", ret: "Return", rate: "Monthly avg sales", sales: "Sales this year", mos: "Months of stock" };

@@ -193,6 +193,8 @@ body.selecting, body.selecting * { user-select: none; -webkit-user-select: none;
 .sel-bar.copied .sel-copy { opacity: 1; font-weight: 700; }
 .sel-bar button { border: 0; background: rgba(255,255,255,.18); color: #fff; width: 26px; height: 26px; border-radius: 999px; cursor: pointer; font-size: 16px; line-height: 1; }
 .sel-bar button:hover { background: rgba(255,255,255,.3); }
+.sel-bar button.sel-xlsx { width: auto; padding: 0 12px; font-size: 12.5px; font-weight: 700; background: #1d6f42; }
+.sel-bar button.sel-xlsx:hover { background: #24864f; }
 @media (max-width: 560px) { .sel-bar .sel-copy { display: none; } }
 
 /* tabs */
