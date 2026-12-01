@@ -96,7 +96,7 @@
       return `<tr data-k="${esc(rkey(it))}"${on ? ' class="rsel"' : ""}><td class="chk"><input type="checkbox" class="o-chk"${on ? " checked" : ""} aria-label="${esc(`${modelOf(it)} ${it.color} ${it.size}`)}"></td><td title="${esc(it.code || "")}">${esc(modelOf(it))}</td><td>${esc(it.color)}</td><td class="c">${esc(it.size)}</td>
         <td class="c info info-now">${s == null ? "" : nf(s)}</td>
         <td class="c q ct">${nf(tq)}</td>
-        ${order.map((i) => { const q = it.qty[i] || 0; return `<td class="c q ${lv(q)}"${q < 0 ? ` title="${esc(t("vivo.negTitle"))}"` : ""}>${nf(q)}</td>`; }).join("")}</tr>`;
+        ${order.map((i) => { const q = it.qty[i] || 0; return `<td class="c q ${lv(q)}" data-loc="${i}"${q < 0 ? ` title="${esc(t("vivo.negTitle"))}"` : ""}>${nf(q)}</td>`; }).join("")}</tr>`;
     });
     if (!rows.length) body.push(`<tr><td class="empty" colspan="${ncol}">${esc(t("empty"))}</td></tr>`);
     const sum = (i) => rows.reduce((a, it) => a + (it.qty[i] || 0), 0);
@@ -104,6 +104,9 @@
     body.push(`<tr class="total"><td class="chk"></td><td>Total</td><td></td><td></td><td class="c info">${sumSales == null ? "" : nf(sumSales)}</td>
       <td class="c ct">${nf(rows.reduce((a, it) => a + total(it), 0))}</td>${order.map((i) => `<td class="c">${nf(sum(i))}</td>`).join("")}</tr>`);
     tbody.innerHTML = body.join("");
+    ctxs.set(table, { stores, order, rows, modelOf, asof });
+    const view = table.closest("section.view");
+    if (view && window.EXPORT_SOURCES && !window.EXPORT_SOURCES[view.id]) window.EXPORT_SOURCES[view.id] = () => hlSource(table);
     attach(table);
     paintCols(table);
     if (selState.tbody === tbody) clearSel();
@@ -150,6 +153,7 @@
     return found || [];
   }
   function paintCols(table) {
+    if (window.EXPORT_BAR_UPDATE) setTimeout(window.EXPORT_BAR_UPDATE, 0);
     const hl = csel(table);
     table.querySelectorAll(".colhl").forEach((x) => x.classList.remove("colhl"));
     if (!hl.size) return;
@@ -223,6 +227,7 @@
           const cb = tr.querySelector(".o-chk");
           if (cb) cb.checked = all.checked;
         });
+        if (window.EXPORT_BAR_UPDATE) window.EXPORT_BAR_UPDATE();
         return;
       }
       const th = e.target.closest("tr.h1 th, tr.h2 th");
@@ -241,6 +246,7 @@
       const tr = cb.closest("tr");
       cb.checked ? rsel(tbody).add(tr.dataset.k) : rsel(tbody).delete(tr.dataset.k);
       tr.classList.toggle("rsel", cb.checked);
+      if (window.EXPORT_BAR_UPDATE) window.EXPORT_BAR_UPDATE();
     });
     // ドラッグで範囲を選ぶ → 合計・平均・個数 (画面下のバー)
     tbody.addEventListener("pointerdown", (e) => {
@@ -284,5 +290,57 @@
   });
   document.getElementById("selClose").addEventListener("click", clearSel);
 
-  window.OTHER_SHEET = { render, salesReady, onSales: (f) => listeners.push(f), consign: () => consign, consignReady, refitAll };
+  /* ---------- Excel 出力 (VFF と同じ形式。app.js の EXPORT_STOCK) ---------- */
+  const ctxs = new WeakMap(); // table → 最後に描いた内容
+  const brandOf = (table) => { const v = table.closest("section.view"); const k = v ? v.id.replace(/^view-/, "") : ""; return k ? k[0].toUpperCase() + k.slice(1) : ""; };
+  const asItems = (ctx, list, locs) => list.map((it) => ({ code: it.code, model: ctx.modelOf(it), color: it.color, size: it.size, q: locs.map((i) => it.qty[i] || 0) }));
+  const doExport = (table, list, locs) => {
+    const ctx = ctxs.get(table);
+    if (!ctx || !window.EXPORT_STOCK) return;
+    window.EXPORT_STOCK({ brand: brandOf(table), items: asItems(ctx, list, locs), locs: locs.map((i) => ctx.stores[i]) }); // 在庫の時点は VFF と同じ Zort の読み込み時刻
+  };
+  // ドラッグした範囲: 範囲の行 × 範囲の拠点の列 (拠点の列を選んでいなければ全拠点)
+  function exportSel() {
+    if (!selState.sel || !selState.tbody) return;
+    const table = selState.tbody.closest("table");
+    const ctx = ctxs.get(table);
+    if (!ctx) return;
+    const byKey = new Map(ctx.rows.map((it) => [rkey(it), it]));
+    const { r0, r1, c0, c1 } = range();
+    const rows = selState.tbody.rows, list = [], locs = new Set();
+    for (let r = r0; r <= r1 && r < rows.length; r++) {
+      const it = byKey.get(rows[r].dataset.k);
+      if (!it) continue;
+      list.push(it);
+      for (let c = c0; c <= c1; c++) { const td = rows[r].cells[c]; if (td && td.dataset.loc != null) locs.add(+td.dataset.loc); }
+    }
+    doExport(table, list, locs.size ? ctx.order.filter((i) => locs.has(i)) : ctx.order);
+  }
+  // 見出しでハイライトした拠点の列 / チェックした行 → 画面下の「Export Excel」のバー
+  function hlSource(table) {
+    const ctx = ctxs.get(table);
+    if (!ctx) return null;
+    const tbody = table.tBodies[0];
+    const first = [...tbody.rows].find((tr) => tr.dataset.k);
+    const locs = new Set();
+    if (first) csel(table).forEach((c) => { const td = first.cells[c]; if (td && td.dataset.loc != null) locs.add(+td.dataset.loc); });
+    const checked = ctx.rows.filter((it) => rsel(tbody).has(rkey(it)));
+    if (!locs.size && !checked.length) return null;
+    const L = locs.size ? ctx.order.filter((i) => locs.has(i)) : ctx.order;
+    const R = checked.length ? checked : ctx.rows;
+    return {
+      label: t("exp.label", { l: L.length.toLocaleString("en-US"), r: R.length.toLocaleString("en-US") }),
+      run: () => doExport(table, R, L),
+      clear: () => {
+        csel(table).clear();
+        rsel(tbody).clear();
+        tbody.querySelectorAll("tr.rsel").forEach((tr) => { tr.classList.remove("rsel"); const cb = tr.querySelector(".o-chk"); if (cb) cb.checked = false; });
+        const all = table.tHead.querySelector(".o-chkall");
+        if (all) all.checked = false;
+        paintCols(table);
+      },
+    };
+  }
+
+  window.OTHER_SHEET = { exportSel, render, salesReady, onSales: (f) => listeners.push(f), consign: () => consign, consignReady, refitAll };
 })();

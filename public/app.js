@@ -72,6 +72,7 @@
     if (v === "table") fitTable();
     else if (window.OTHER_SHEET) requestAnimationFrame(() => window.OTHER_SHEET.refitAll());
     if (scroll) $("view-table").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (window.EXPORT_BAR_UPDATE) window.EXPORT_BAR_UPDATE(); // 表示中の表のハイライトに合わせて「Export Excel」のバーを出し直す
   }
   document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => showView(tab.dataset.view)));
   document.querySelectorAll(".brand-switch button").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
@@ -1766,6 +1767,7 @@
     const n = ids.filter((id) => rowSel.has(id)).length;
     bar.hidden = !n;
     $("rowBarN").textContent = t("rows.selected", { n: fmt(n) });
+    if (window.EXPORT_BAR_UPDATE) window.EXPORT_BAR_UPDATE();
     const all = $("chkAll");
     if (all) { all.checked = n > 0 && n === ids.length; all.indeterminate = n > 0 && n < ids.length; }
   }
@@ -1843,6 +1845,7 @@
     return found || [];
   }
   function paintCols() {
+    if (window.EXPORT_BAR_UPDATE) setTimeout(window.EXPORT_BAR_UPDATE, 0);
     $("tbody").querySelectorAll("td.colhl").forEach((td) => td.classList.remove("colhl"));
     $("thead").querySelectorAll("th.colhl").forEach((th) => th.classList.remove("colhl"));
     if (!hlCols.size) return;
@@ -2196,25 +2199,29 @@
     const locs = gs.size ? visibleLocs().filter((g) => gs.has(g)) : visibleLocs();
     return { items: ids.map((id) => data.items[id]), locs };
   }
-  async function exportStockList(items, locs) {
-    if (!items.length || !locs.length) return;
+  // 共通の出力 (VFF・Vivo・Socks・Oleno・Coolcore)。items: [{ code, model, color, size, q: [locs と同じ並びの数] }]、locs: 拠点名
+  async function exportStock({ items: all, locs, asOf, brand }) {
+    const items = all.filter((it) => it.q.some((v) => v > 0)); // 選んだ拠点に在庫がない SKU (0・マイナスだけ) は出さない
+    if (!items.length || !locs.length) { alert(t("exp.none")); return; }
+    asOf = asOf || zortAsOf();
+    const LI = locs.map((_, i) => i);
     try {
       const ExcelJS = await loadExcelJs();
       const wb = new ExcelJS.Workbook();
       const now = new Date();
       const th = (d) => d.toLocaleString("en-GB", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
-      const qOf = (it, g) => rowQty(it)[g] || 0;
-      const total = sum(items.flatMap((it) => locs.map((g) => Math.max(0, qOf(it, g)))));
+      const qOf = (it, g) => it.q[g] || 0;
+      const total = sum(items.flatMap((it) => LI.map((g) => Math.max(0, qOf(it, g)))));
       const border = { style: "thin", color: { argb: "FFBFC7D5" } };
       const box = { top: border, bottom: border, left: border, right: border };
       const headFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F4E79" } };
       const subFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8EEF7" } };
       const totFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF2CC" } };
       const meta = (ws, title) => {
-        ws.addRow([title]).font = { bold: true, size: 14 };
+        ws.addRow([brand ? `${brand} ${title}` : title]).font = { bold: true, size: 14 };
         ws.addRow(["Exported", `${th(now)} (Thai time)`]);
-        ws.addRow(["Stock as of", shownZort ? `${th(new Date(shownZort))} (Thai time, Zort)` : $("asof").textContent]);
-        ws.addRow(["Locations", locs.map(locName).join(", ")]);
+        ws.addRow(["Stock as of", asOf || ""]);
+        ws.addRow(["Locations", locs.join(", ")]);
         ws.addRow(["SKUs / pairs", `${fmt(items.length)} SKUs · ${fmt(total)} pairs`]);
         for (let r = 2; r <= 5; r++) ws.getRow(r).getCell(1).font = { bold: true, color: { argb: "FF555555" } };
         ws.addRow([]);
@@ -2230,16 +2237,16 @@
       ws.columns = [{ width: 24 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 8 }, { width: 9 }];
       meta(ws, "Stock List by Location");
       const h1 = header(ws, ["Location", "Code", "Model", "Color", "Size", "Qty"]);
-      for (const g of locs) {
+      for (const g of LI) {
         const list = items.filter((it) => qOf(it, g) > 0);
         if (!list.length) continue; // 在庫のない拠点は出さない
         list.forEach((it, n) => {
-          const r = ws.addRow([n === 0 ? locName(g) : "", it.code || "", shortModel(it.model), it.color, it.size, qOf(it, g)]);
+          const r = ws.addRow([n === 0 ? locs[g] : "", it.code || "", it.model, it.color, it.size, qOf(it, g)]);
           r.eachCell({ includeEmpty: true }, (c) => (c.border = box));
           r.getCell(1).font = { bold: true };
           r.getCell(5).alignment = r.getCell(6).alignment = { horizontal: "center" };
         });
-        const sr = ws.addRow([`${locName(g)} total`, "", "", "", `${fmt(list.length)} SKU`, sum(list.map((it) => qOf(it, g)))]);
+        const sr = ws.addRow([`${locs[g]} total`, "", "", "", `${fmt(list.length)} SKU`, sum(list.map((it) => qOf(it, g)))]);
         sr.eachCell({ includeEmpty: true }, (c) => { c.fill = subFill; c.font = { bold: true }; c.border = box; });
         sr.getCell(5).alignment = sr.getCell(6).alignment = { horizontal: "center" };
       }
@@ -2251,14 +2258,14 @@
       const w2 = wb.addWorksheet("By SKU", { views: [{ state: "frozen", xSplit: 4, ySplit: 7 }] });
       w2.columns = [{ width: 22 }, { width: 22 }, { width: 22 }, { width: 8 }, ...locs.map(() => ({ width: 12 })), { width: 10 }];
       meta(w2, "Stock List by SKU");
-      const h2 = header(w2, ["Code", "Model", "Color", "Size", ...locs.map(locName), "Total"]);
+      const h2 = header(w2, ["Code", "Model", "Color", "Size", ...locs, "Total"]);
       for (const it of items) {
-        const qs = locs.map((g) => qOf(it, g));
-        const r = w2.addRow([it.code || "", shortModel(it.model), it.color, it.size, ...qs.map((q) => q || null), sum(qs.map((q) => Math.max(0, q)))]);
+        const qs = LI.map((g) => qOf(it, g));
+        const r = w2.addRow([it.code || "", it.model, it.color, it.size, ...qs.map((q) => q || null), sum(qs.map((q) => Math.max(0, q)))]);
         r.eachCell({ includeEmpty: true }, (c, col) => { c.border = box; if (col >= 4) c.alignment = { horizontal: "center" }; });
         r.getCell(locs.length + 5).font = { bold: true };
       }
-      const t2 = w2.addRow(["Total", "", "", "", ...locs.map((g) => sum(items.map((it) => Math.max(0, qOf(it, g))))), total]);
+      const t2 = w2.addRow(["Total", "", "", "", ...LI.map((g) => sum(items.map((it) => Math.max(0, qOf(it, g))))), total]);
       t2.eachCell({ includeEmpty: true }, (c, col) => { c.fill = totFill; c.font = { bold: true }; c.border = box; if (col >= 4) c.alignment = { horizontal: "center" }; });
       w2.autoFilter = { from: { row: h2, column: 1 }, to: { row: h2, column: locs.length + 5 } };
       const out = await wb.xlsx.writeBuffer();
@@ -2266,7 +2273,7 @@
       a.href = URL.createObjectURL(new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
       const p2 = (n) => String(n).padStart(2, "0");
       const bk = new Date(now.getTime() + 7 * 3600000); // タイ時間
-      a.download = `Stock_list_${bk.getUTCFullYear()}${p2(bk.getUTCMonth() + 1)}${p2(bk.getUTCDate())}_${p2(bk.getUTCHours())}${p2(bk.getUTCMinutes())}.xlsx`;
+      a.download = `${brand ? `${brand}_` : ""}Stock_list_${bk.getUTCFullYear()}${p2(bk.getUTCMonth() + 1)}${p2(bk.getUTCDate())}_${p2(bk.getUTCHours())}${p2(bk.getUTCMinutes())}.xlsx`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -2276,7 +2283,50 @@
       alert(t("xlsx.fail"));
     }
   }
-  $("selXlsx").addEventListener("click", () => { if (sel) { const { items, locs } = selectionForExport(); exportStockList(items, locs); } });
+  const thTime = (d) => d.toLocaleString("en-GB", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+  // VFF の行・拠点 (列グループ番号) → 共通の出力
+  const exportStockList = (items, gs) => exportStock({
+    brand: "VFF",
+    items: items.map((it) => ({ code: it.code, model: shortModel(it.model), color: it.color, size: it.size, q: gs.map((g) => rowQty(it)[g] || 0) })),
+    locs: gs.map(locName),
+  });
+  const zortAsOf = () => (shownZort ? `${thTime(new Date(shownZort))} (Thai time, Zort)` : $("asof").textContent);
+  window.EXPORT_STOCK = exportStock;
+  $("selXlsx").addEventListener("click", () => {
+    if ($("selBar").dataset.owner === "other") { window.OTHER_SHEET.exportSel(); return; } // Vivo・Socks・Oleno・Coolcore の表
+    if (sel) { const { items, locs } = selectionForExport(); exportStockList(items, locs); }
+  });
+  /* ---------- 列のハイライト (見出しを押す) → 「Export Excel」のバー。表示中の表のハイライトした拠点を出力 ---------- */
+  // 表ごとの出力元: 表示中の view の id → () => ({ label, run, clear }) か null
+  const expSources = (window.EXPORT_SOURCES = window.EXPORT_SOURCES || {});
+  function updateExportBar() {
+    const v = [...document.querySelectorAll("section.view")].find((x) => !x.hidden);
+    const info = v && expSources[v.id] ? expSources[v.id]() : null;
+    $("expBar").hidden = !info;
+    if (info) $("expBarN").textContent = info.label;
+    $("expBar")._info = info;
+  }
+  window.EXPORT_BAR_UPDATE = updateExportBar;
+  $("expXlsx").addEventListener("click", () => { const i = $("expBar")._info; if (i) i.run(); });
+  $("expClear").addEventListener("click", () => { const i = $("expBar")._info; if (i) i.clear(); updateExportBar(); });
+  // VFF: ハイライトした列のうち、在庫の拠点の列 → その拠点。行にチェックがあればその行だけ、なければ表示中の全行
+  const hlLocs = () => {
+    const tr = $("tbody").querySelector("tr[data-id]");
+    if (!tr || !hlCols.size) return [];
+    const gs = new Set();
+    hlCols.forEach((c) => { const td = tr.cells[c]; if (td && td.dataset.g != null && isStockLoc(+td.dataset.g)) gs.add(+td.dataset.g); });
+    return visibleLocs().filter((g) => gs.has(g));
+  };
+  expSources["view-table"] = () => {
+    const gs = hlLocs();
+    if (!gs.length) return null;
+    const rows = selectedItems().length ? selectedItems() : shown;
+    return {
+      label: t("exp.label", { l: fmt(gs.length), r: fmt(rows.length) }),
+      run: () => exportStockList(rows, gs),
+      clear: () => { hlCols.clear(); paintCols(); },
+    };
+  };
   $("rowXlsx").addEventListener("click", () => exportStockList(selectedItems(), visibleLocs()));
   function tableMatrix(rows) {
     const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
