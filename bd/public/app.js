@@ -134,7 +134,7 @@
   }
 
   // 画像の URL に版を付ける（ブラウザに古い・壊れた写真が残っていても読み直させる）
-  const IMG_VER = "20261118";
+  const IMG_VER = "20261201";
   const imgUrl = (p) => p ? `${p}${p.includes("?") ? "&" : "?"}v=${IMG_VER}` : p;
 
   // ---------- lightbox（写真を拡大して全体を表示） ----------
@@ -232,7 +232,7 @@
         "We handle five brands: three through Barefootinc (Thailand) (BFT) and two through Endeavorz (EDV).",
         "เราดูแล 5 แบรนด์: 3 แบรนด์โดย Barefootinc (Thailand) (BFT) และ 2 แบรนด์โดย Endeavorz (EDV)")));
       el.append(h("div", { class: "grid c2" }, H.brands.map((b) => h("section", { class: "brand-card", style: `--bc:${BRAND_COLOR[b.short] || "var(--accent)"}` },
-        h("div", { class: "brand-logo" + (b.logoDark ? " dark" : "") }, b.logo ? h("img", { src: b.logo, alt: `${b.name} logo`, loading: "lazy" }) : h("span", { class: "brand-logo-text" }, b.name)),
+        h("div", { class: "brand-logo" + (b.logoDark ? " dark" : "") }, b.logo ? h("img", { src: imgUrl(b.logo), alt: `${b.name} logo`, loading: "lazy" }) : h("span", { class: "brand-logo-text" }, b.name)),
         h("div", { class: "bc" }, companyName(b.company)),
         h("h2", { class: "bn", style: "margin:2px 0 6px" }, b.name),
         h("p", { class: "bt", style: "margin:0 0 12px" }, t(b.desc)),
