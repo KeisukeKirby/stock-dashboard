@@ -1,7 +1,8 @@
-/* Socks・Coolcore の在庫シート: Zort の在庫から該当する SKU だけを取り出して表示する。
+/* Socks・Oleno・Coolcore・Tabi の在庫シート: Zort の在庫から該当する SKU だけを取り出して表示する。
    Socks    = VFF の靴下 (商品名に Socks を含む VFF の SKU) + Barefoot Japan (BFJ)
    Oleno    = 品番が OLN で始まる SKU
    Coolcore = 品番が CC・CP で始まる SKU
+   Tabi     = 品番が MTB で始まる SKU (Marugo TabiRela)
    VFF の靴下は VFF の在庫一覧には出さない (app.js の isSocks で除いている)。 */
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -144,4 +145,5 @@
   sheet({ prefix: "s", key: "socks", match: (sku, name) => (sku.startsWith("VFF") && (isSocks(name) || (!name && vffSockCode(sku)))) || /^BFJ\d/.test(sku), nameOf: () => "" });
   sheet({ prefix: "o", key: "oleno", match: (sku) => /^OLN\d/.test(sku), nameOf: () => "" });
   sheet({ prefix: "c", key: "coolcore", match: (sku) => /^(CC|CP)\d/.test(sku), nameOf: () => "" });
+  sheet({ prefix: "t", key: "tabi", match: (sku) => /^MTB\d/.test(sku), nameOf: () => "" }); // Tabi = Marugo TabiRela (品番 MTB)
 })();

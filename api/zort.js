@@ -15,7 +15,7 @@
 //   GET /api/zort?since=<fetchedAt>  → 変わっていなければ { same: true } だけを返す (1 分ごとの確認用)
 
 const BASE = process.env.ZORT_BASE_URL || "https://open-api.zortout.com/v4";
-const SKU_RE = /^(VFF|VV|BFJ|OLN|CC|CP)\d/; // VFF・Vivo・Barefoot Japan・Oleno・Coolcore (CC・CP)
+const SKU_RE = /^(VFF|VV|BFJ|OLN|CC|CP|MTB)\d/; // VFF・Vivo・Barefoot Japan・Oleno・Coolcore (CC・CP)・Tabi (MTB = Marugo TabiRela)
 const PAGE = 500;
 // 読まない倉庫 (在庫の数ではない仮の倉庫)。รอ = 入荷待ちなどの仮置きで、大きなマイナスになっている
 const SKIP = /^(รอ|ของเสีย|สินค้าตัวอย่าง)$/;
@@ -25,8 +25,8 @@ const ACC_SKIP = { EDV: /^คลังสินค้าหลัก$/ };
 const accSkip = (acc, name) => (ACC_SKIP[acc.name.toUpperCase()] || /$^/).test(name.trim());
 const skipWh = (acc, name) => SKIP.test(name.trim());
 // ACC_SKIP の倉庫 (EDV の本倉庫) は VFF・Vivo の数が仮のマイナスなので読まないが、
-// Coolcore (CC・CP) は本当の在庫なので、それだけ読む (Oleno・BFJ はこの倉庫でも仮のマイナス)
-const PARTIAL_KEEP = /^(CC|CP)\d/;
+// Coolcore (CC・CP)・Tabi (MTB) は本当の在庫として読む (Oleno・BFJ はこの倉庫でも仮のマイナス。Tabi は本番の数を見て確認する)
+const PARTIAL_KEEP = /^(CC|CP|MTB)\d/;
 const norm = (s) => String(s || "").toLowerCase().replace(/[\s._\-/()]/g, "");
 
 function accounts() {
@@ -102,7 +102,8 @@ async function kv(commands) {
 }
 // v2: EDV の全倉庫と商品マスタ (在庫 0 の商品名) を含む形式
 // v4: Coolcore の CP と、EDV 本倉庫の Coolcore を含む
-const SNAP = "zort:v4:snapshot", SNAP_AT = "zort:v4:fetchedAt", LOCK = "zort:v4:lock";
+// v5: Tabi (MTB) を含む
+const SNAP = "zort:v5:snapshot", SNAP_AT = "zort:v5:fetchedAt", LOCK = "zort:v5:lock";
 const MAX_AGE = 10 * 60 * 1000; // 10 分ごとに Zort から読み直す
 
 async function readZort(accs) {
