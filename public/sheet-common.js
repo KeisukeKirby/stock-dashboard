@@ -25,6 +25,9 @@
     if (m) return `${m[1]}(${m[2]},${m[3]})`;
     m = /^([A-Z]+\d+)\(([^(),]+),([^(),]+)\)$/.exec(c);
     if (m && isSz(m[2]) && !isSz(m[3])) return `${m[1]}(${m[3]},${m[2]})`;
+    // Tabi (MTB) はサイズの M・W が付く品番と付かない品番がある: "MTB0001(TK/M,W23.5)" = "MTB0001(TK/M,23.5)"
+    m = /^(MTB\d+)\(([^(),]+),[MW](\d+(?:\.\d+)?)\)$/.exec(c);
+    if (m) return `${m[1]}(${m[2]},${m[3]})`;
     return c;
   };
   const normSales = (map) => {
