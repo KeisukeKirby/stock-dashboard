@@ -141,12 +141,44 @@ async function probe(res, accs) {
   res.status(200).json(out);
 }
 
+// 拠点別の確認用: GET /api/zort-sales?byloc=1&sku=VV0001&ym=2026-03
+//   → 1 か月分の受注から、品番が sku で始まる商品の販売を アカウント・倉庫・販売チャネル・品番 ごとに数える
+//     (拠点の絞り込みはしない。取消の受注は除く。返すのは注文日と数量だけで、顧客情報は返さない)
+async function byLocation(res, accs, url) {
+  const sku = String(url.searchParams.get("sku") || "").toUpperCase();
+  const ym = String(url.searchParams.get("ym") || "");
+  if (!/^[A-Z]{2,4}\d{1,6}$/.test(sku) || !/^\d{4}-\d{2}$/.test(ym)) return res.status(400).json({ error: "sku=VV0001&ym=YYYY-MM" });
+  const rows = {};
+  for (const acc of accs) {
+    const [whName, orders] = await Promise.all([warehouseNames(acc), ordersOf(acc, ym)]);
+    for (const o of orders) {
+      if (/void|cancel/i.test(String(pick(o, "status") || ""))) continue;
+      const date = String(pick(o, "orderdate", "orderDate", "createdatetime") || "").slice(0, 10);
+      if (date && !date.startsWith(ym)) continue;
+      const ch = String(pick(o, "saleschannel", "salesChannel") || "");
+      const whc = pick(o, "warehousecode", "warehouseCode");
+      const wh = String(whName[String(whc)] || pick(o, "warehousename", "warehouse") || "");
+      for (const it of o.list || o.items || []) {
+        const code = String(pick(it, "sku") || "").trim();
+        if (!code.toUpperCase().startsWith(sku)) continue;
+        const q = Number(pick(it, "number", "quantity", "qty") || 0);
+        const k = [acc.name, wh, ch, code].join("\t");
+        const r = (rows[k] = rows[k] || { account: acc.name, warehouse: wh, channel: ch, sku: code, name: String(pick(it, "name") || ""), qty: 0, dates: [] });
+        r.qty += q;
+        r.dates.push(date);
+      }
+    }
+  }
+  res.status(200).json({ sku, ym, rows: Object.values(rows), at: new Date().toISOString() });
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const accs = accounts();
   if (!accs.length) return res.status(503).json({ configured: false });
   try {
     if (/[?&]probe=1/.test(req.url || "")) return await probe(res, accs);
+    if (/[?&]byloc=1/.test(req.url || "")) return await byLocation(res, accs, new URL(req.url, "http://x"));
     if (!KV_URL || !KV_TOKEN) return res.status(503).json({ error: "storage not configured" });
     const t0 = Date.now();
     const months = monthsUntilNow();
