@@ -2713,7 +2713,8 @@ if (RETURNS_ON) {
       for (const [code, q] of vff) {
         let it = byCode.get(code);
         if (!it) {
-          const name = (window.ZORT_CACHED && window.ZORT_CACHED.names[code]) || "";
+          // 商品名: Zort の商品マスタ → なければ委託の表の商品名 (Zort に登録のない品番。例: VFF0002(BL/YL/PP,W37))
+          const name = (window.ZORT_CACHED && window.ZORT_CACHED.names[code]) || (CONSIGN.names && CONSIGN.names[code]) || "";
           const mm = /^(.*)\(([A-Z]{0,2}\d+(?:\.\d+)?),\s*(.+)\)\s*$/.exec(name);
           if (!mm || window.IS_SOCKS(name)) continue;
           it = { code, model: mm[1].trim(), color: mm[3].trim(), size: mm[2], qty: d.stores.map(() => 0), ret: d.stores.map(() => null), rate: null, rateEvent: null };
