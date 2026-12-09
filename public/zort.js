@@ -24,8 +24,10 @@
   // 担当アカウントのそのほかの倉庫も「倉庫名 (アカウント名)」の別の列にする (例: EDV の The Mall → "The Mall (EDV)")。
   // 別の列は、VFF / Vivo の在庫が 1 足でもある (マイナスを含む) ときだけ出す。
   const ACCOUNT_ONLY = { EDV: ["K Village", "Central LP"] };
-  // 取引が終わった拠点 (Zort に倉庫が残っていても在庫表に出さない): Central Chidlom (Central CL) は 2026/12 取引終了
-  const ENDED = /chidlom|^centralcl/;
+  // 取引が終わった拠点 (Zort に倉庫が残っていても在庫表に出さない): Central Chidlom (Central CL) は 2026/12 取引終了。Central World も 2026/12 から出さない
+  const ENDED = /chidlom|^centralcl|centralworld/;
+  // ダッシュボードに出さない別アカウントの列 (2026/12): BFT の K Village・Central LP 倉庫 (EDV の列だけ使う)
+  const HIDE_COLS = new Set(["K Village (BFT)", "Central LP (BFT)"]);
 
   const norm = (s) => String(s || "").toLowerCase().replace(/[\s._\-/()]/g, "");
   const classify = (name) => {
@@ -50,6 +52,7 @@
         if (extra) {
           if (!Object.values(wh.stock).some((q) => q)) continue;
           c = { name: `${ACCOUNT_ONLY[acc] ? String(wh.name).trim() : c.name} (${st.store})`, kind: "other", extra: true };
+          if (HIDE_COLS.has(c.name)) continue;
         }
         let loc = locations.find((l) => l.name === c.name);
         if (!loc) locations.push((loc = { ...c, stock: {}, accounts: [] }));
