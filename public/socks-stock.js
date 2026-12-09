@@ -38,6 +38,7 @@
     let data = null;
     const build = (z) => {
       const stores = z.locations.map((l) => l.name);
+      const src = Object.fromEntries(z.locations.map((l) => [l.name, [...(l.accounts || [])]])); // 拠点 → 在庫を読んだアカウント
       const byCode = new Map();
       const add = (sku) => {
         let it = byCode.get(sku);
@@ -56,6 +57,7 @@
       const edvMain = stores.findIndex((n) => /^(คลังสินค้าหลัก|Office) \(EDV\)$/.test(n));
       const office = stores.indexOf("Office");
       if (edvMain >= 0 && office >= 0) {
+        if ([...byCode.values()].some((it) => it.qty[edvMain])) src.Office = [...new Set([...(src.Office || []), "EDV"])]; // この表の品目が本倉庫にあれば Office は BFT + EDV
         byCode.forEach((it) => { it.qty[office] += it.qty[edvMain] || 0; it.qty.splice(edvMain, 1); });
         stores.splice(edvMain, 1);
       }
@@ -80,6 +82,7 @@
           };
           stores.forEach((n, j) => { if (j !== k && base(n) === base(store)) byCode.forEach((it) => (it.qty[j] = 0)); });
           byCode.forEach((it) => (it.qty[k] = 0));
+          delete src[store]; // 委託の表の数に置き換えた拠点は Zort の色にしない
           for (const [sku, q] of mine) add(sku).qty[k] = q;
         }
       }
@@ -102,7 +105,7 @@
         const sa = sizeKey(a.size), sb = sizeKey(b.size);
         return mk(a).localeCompare(mk(b), "en") || cfirst.get(`${mk(a)}|${a.color}`) - cfirst.get(`${mk(b)}|${b.color}`) || sa[0] - sb[0] || sa[1] - sb[1];
       });
-      return { stores, items, zortAt: window.ZORT_TIME(z.fetchedAt) };
+      return { stores, items, src, zortAt: window.ZORT_TIME(z.fetchedAt) };
     };
 
     function render() {
@@ -115,7 +118,7 @@
       const shown = data.stores.map((_, i) => i).filter((i) => data.items.some((it) => it.qty[i]));
       const rows = data.items.filter((it) => (!q || `${it.code} ${it.model} ${it.color} ${it.size}`.toLowerCase().includes(q)) && (!onlyStock || total(it) > 0));
       window.OTHER_SHEET.render({
-        thead: $(`${p}Thead`), tbody: $(`${p}Tbody`), title: t(`${cfg.key}.sheetTitle`), stores: data.stores, shown, rows,
+        thead: $(`${p}Thead`), tbody: $(`${p}Tbody`), title: t(`${cfg.key}.sheetTitle`), stores: data.stores, shown, rows, src: data.src,
         asof: t("zort.asof", { t: `Zort ${data.zortAt}` }), modelOf: (it) => it.model.replace(/^VFF\s+/, ""),
       });
       $(`${p}Count`).textContent = rows.length === data.items.length ? t("count.all", { n: data.items.length }) : t("count.of", { n: data.items.length, m: rows.length });

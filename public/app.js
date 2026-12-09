@@ -767,12 +767,12 @@
     };
     const infoH2 = () => infoCols().filter((c) => c.grp).map((c) => `<th class="info-h${c.k === "s2026" ? " info-now" : ""}"${c.title ? ` title="${esc(t(c.title))}"` : ""}>${esc(c.h)}</th>`).join("");
     $("thead").innerHTML = `
-      <tr class="title"><th colspan="${ncol}">${esc(d.title)}</th></tr>
+      <tr class="title"><th colspan="${ncol}">${esc(d.title)}${groups.some((_, i) => isBft(d, i)) ? ` <span class="src-legend"><i></i>${esc(t("src.bft"))}</span>` : ""}</th></tr>
       <tr class="asof">${asofRowHtml(d)}</tr>
       <tr class="h1">
         <th rowspan="2" class="chk-h"><input type="checkbox" id="chkAll" title="${esc(t("sel.all"))}" aria-label="${esc(t("sel.all"))}"></th>
         ${["Model", "Color", "Size"].map((h, k) => `<th rowspan="2">${h}${afBtn(`t${VIEW_TEXT[k]}`, h)}</th>`).join("")}
-        ${segs(infoH1, (i) => (colKinds(i).length ? `<th class="grp${i === lastG ? "" : " no-af"}${gcls(i)}" colspan="${colKinds(i).length}" title="${esc(groups[i])}">${esc(shortGroup(groups[i]))}${i === lastG ? afBtn("loc", t("f.loc")) : ""}</th>` : ""),
+        ${segs(infoH1, (i) => (colKinds(i).length ? `<th class="grp${i === lastG ? "" : " no-af"}${gcls(i)}${isBft(d, i) ? " bft" : ""}" colspan="${colKinds(i).length}" title="${esc(groups[i] + srcTitle(d, i))}">${esc(shortGroup(groups[i]))}${i === lastG ? afBtn("loc", t("f.loc")) : ""}</th>` : ""),
           () => `<th class="ord-h" rowspan="2" title="${esc(t("ord.title"))}">Order</th><th class="plan-h" rowspan="2" title="${esc(t("plan.projTitle"))}">${esc(t("plan.projH"))}</th><th class="plan-h" rowspan="2" title="${esc(t("plan.pctTitle"))}">${esc(t("plan.pctH"))}</th>`)}
       </tr>
       <tr class="h2">${segs(infoH2, (i) => colKinds(i).map((k) =>
@@ -872,6 +872,10 @@
   let MY = null;
   const myIdx = () => (MY && hasOffice() ? data.stores.length + 1 + (PO ? 1 : 0) : -1);
   const isMyG = (g) => myIdx() >= 0 && (g === myIdx() || g === myIdx() + 1);
+  // BFT の Zort から在庫を読んでいる拠点の列 (見出しの色を変える)
+  const accOf = (d, g) => (d && d.zortAcc && g < (d.stores || []).length && d.zortAcc[groups[g]]) || [];
+  const isBft = (d, g) => accOf(d, g).includes("BFT");
+  const srcTitle = (d, g) => (accOf(d, g).length ? `\nZort: ${accOf(d, g).join(" + ")}` : "");
   const gcls = (g) => (g === groups.length - 1 ? " ct" : g === poIdx() ? " po" : isMyG(g) ? " my" : ""); // Company Total などの列は色を変える
   const poTitle = (it) => (it._poLines ? it._poLines.map((l) => `${l.po}  ${l.qty} (EX/F ${l.etd}${l.arrival ? ` / ${l.arrival}` : ""})`).join("\n") : "");
   const rowQty = (it) => (hasOffice() ? [...it._adj, it._st, ...(PO ? [it._po || 0] : []), ...(MY ? [it._jb || 0, it._kl || 0] : []), it._tq] : [...it._adj, it._tq]);
@@ -2294,6 +2298,78 @@
   });
   const zortAsOf = () => (shownZort ? `${thTime(new Date(shownZort))} (Thai time, Zort)` : $("asof").textContent);
   window.EXPORT_STOCK = exportStock;
+  /* ---------- 委託の表 (public/consign.json = Stock VFF Consignment の Balance) を Excel でダウンロード ---------- */
+  $("dlConsign").addEventListener("click", async () => {
+    const btn = $("dlConsign");
+    btn.disabled = true;
+    try {
+      const c = CONSIGN || (await (await fetch(`consign.json?t=${Date.now()}`, { cache: "no-store" })).json());
+      const ExcelJS = await loadExcelJs();
+      const wb = new ExcelJS.Workbook();
+      const BRANDS = [["VFF", "VFF"], ["VV", "Vivo"], ["BFJ", "Barefoot Japan"], ["OLN", "Oleno"], ["CC", "Coolcore"], ["CP", "Coolcore"], ["MTB", "Tabi"]];
+      const brandOf = (code) => (BRANDS.find(([p]) => new RegExp(`^${p}\\d`).test(code)) || [, "Other"])[1];
+      const nameOf = (code) => (c.names && c.names[code]) || (window.ZORT_CACHED && window.ZORT_CACHED.names[code]) || "";
+      const brandCols = [...new Set(BRANDS.map(([, b]) => b)), "Other"];
+      const thin = { style: "thin", color: { argb: "FFBFC7D5" } };
+      const box = { top: thin, bottom: thin, left: thin, right: thin };
+      const head = (ws, cols) => { const r = ws.addRow(cols); r.eachCell((x) => { x.font = { bold: true, color: { argb: "FFFFFFFF" } }; x.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F4E79" } }; x.border = box; x.alignment = { horizontal: "center", vertical: "middle", wrapText: true }; }); r.height = 22; return r.number; };
+      const tot = (r) => r.eachCell({ includeEmpty: true }, (x) => { x.font = { bold: true }; x.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF2CC" } }; x.border = box; });
+      const meta = (ws, title) => {
+        ws.addRow([title]).font = { bold: true, size: 14 };
+        ws.addRow(["Source", "Stock VFF Consignment.xlsx (Google Drive) — Balance"]);
+        ws.addRow(["Stock as of", c.date || ""]);
+        ws.addRow(["Exported", `${thTime(new Date())} (Thai time)`]);
+        [2, 3, 4].forEach((r) => (ws.getRow(r).getCell(1).font = { bold: true, color: { argb: "FF555555" } }));
+        ws.addRow([]);
+      };
+      const stores = Object.entries(c.stores || {});
+      // まとめ: 委託先 × ブランドの足数
+      const ws = wb.addWorksheet("Summary", { views: [{ state: "frozen", ySplit: 6 }] });
+      ws.columns = [{ width: 32 }, ...brandCols.map(() => ({ width: 13 })), { width: 10 }, { width: 8 }];
+      meta(ws, "Consignment Stock by Partner");
+      head(ws, ["Partner", ...brandCols, "Total", "SKUs"]);
+      const all = brandCols.map(() => 0);
+      for (const [st, m] of stores) {
+        const v = brandCols.map(() => 0);
+        Object.entries(m).forEach(([code, q]) => { v[brandCols.indexOf(brandOf(code))] += q; });
+        v.forEach((q, i) => (all[i] += q));
+        const r = ws.addRow([st, ...v.map((q) => q || null), sum(v), Object.values(m).filter((q) => q).length]);
+        r.eachCell({ includeEmpty: true }, (x, col) => { x.border = box; if (col > 1) x.alignment = { horizontal: "center" }; });
+      }
+      tot(ws.addRow(["Total", ...all, sum(all), ""]));
+      // 委託先ごとのシート
+      const used = new Set(["Summary"]);
+      for (const [st, m] of stores) {
+        let nm = st.replace(/[\\/?*[\]:]/g, " ").slice(0, 31).trim();
+        for (let n = 2; used.has(nm); n++) nm = `${nm.slice(0, 28)} ${n}`;
+        used.add(nm);
+        const w = wb.addWorksheet(nm, { views: [{ state: "frozen", ySplit: 6 }] });
+        w.columns = [{ width: 24 }, { width: 46 }, { width: 15 }, { width: 10 }];
+        meta(w, st);
+        const h = head(w, ["Code", "Product", "Brand", "Balance"]);
+        const list = Object.entries(m).sort((a, b) => brandCols.indexOf(brandOf(a[0])) - brandCols.indexOf(brandOf(b[0])) || a[0].localeCompare(b[0], "en"));
+        for (const [code, q] of list) {
+          const r = w.addRow([code, nameOf(code), brandOf(code), q]);
+          r.eachCell({ includeEmpty: true }, (x) => (x.border = box));
+          r.getCell(4).alignment = { horizontal: "center" };
+          if (q < 0) r.getCell(4).font = { color: { argb: "FFC00000" }, bold: true };
+        }
+        tot(w.addRow(["Total", "", "", sum(list.map(([, q]) => q))]));
+        w.autoFilter = { from: { row: h, column: 1 }, to: { row: h, column: 4 } };
+      }
+      const out = await wb.xlsx.writeBuffer();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+      a.download = `Consignment_stock_${String(c.date || "").replace(/-/g, "")}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (err) {
+      console.error(err);
+      alert(t("xlsx.fail"));
+    } finally { btn.disabled = false; }
+  });
   $("selXlsx").addEventListener("click", () => {
     if ($("selBar").dataset.owner === "other") { window.OTHER_SHEET.exportSel(); return; } // Vivo・Socks・Oleno・Coolcore の表
     if (sel) { const { items, locs } = selectionForExport(); exportStockList(items, locs); }
@@ -2657,6 +2733,7 @@ if (RETURNS_ON) {
         if (loc.kind !== "store") d.nonStore = [...(d.nonStore || []), k];
       }
       locs.push(loc.name);
+      (d.zortAcc = d.zortAcc || {})[loc.name] = loc.accounts || []; // この列の在庫を読んだ Zort のアカウント (見出しの色分け)
       const m = loc.stock;
       d.items.forEach((it) => { if (it.code) it.qty[k] = m[it.code] || 0; });
     }
@@ -2710,6 +2787,7 @@ if (RETURNS_ON) {
         d.nonStore = [...(d.nonStore || []), k];
       }
       d.items.forEach((it) => { if (it.code) it.qty[k] = 0; });
+      if (d.zortAcc) delete d.zortAcc[store]; // 委託の表の数に置き換えた列は Zort (BFT) の色にしない
       for (const [code, q] of vff) {
         let it = byCode.get(code);
         if (!it) {

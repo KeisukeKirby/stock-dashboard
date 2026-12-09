@@ -17,7 +17,7 @@
     const rows = data.items.filter((it) => (!q || `${it.code} ${it.model} ${it.color} ${it.size}`.toLowerCase().includes(q)) && (!onlyStock || total(it) > 0));
     const pending = data.stores.filter((_, i) => !data.counted[i]);
     window.OTHER_SHEET.render({
-      thead: $("vThead"), tbody: $("vTbody"), title: data.title, stores: data.stores, shown, rows,
+      thead: $("vThead"), tbody: $("vTbody"), title: data.title, stores: data.stores, shown, rows, src: data.src,
       asof: data.zortAt ? t("zort.asof", { t: `Zort ${data.zortAt}` }) : data.counts.map((c) => `${c.store}: ${c.date}`).join(" / "),
       modelOf: (it) => it.model.replace(/^Vivo\s+/, ""),
     });
@@ -63,6 +63,7 @@
       codes.add(sku);
     }
     d.zortAt = window.ZORT_TIME(z.fetchedAt);
+    d.src = z.accountsOf || {}; // 拠点 → 在庫を読んだ Zort のアカウント (見出しの色分け)
     // Zort に来ていない拠点 (棚卸だけの数) は使わない
     d.stores.forEach((loc, k) => { if (!(loc in z.byLocation)) d.items.forEach((it) => (it.qty[k] = null)); });
   }

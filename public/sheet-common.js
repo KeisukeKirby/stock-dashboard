@@ -68,7 +68,10 @@
   };
 
   // 表を描く。rows: [{ code, model, color, size, qty: [拠点ごと] }]、shown: 表示する拠点の番号
-  function render({ thead, tbody, title, asof, stores, shown, rows, modelOf }) {
+  function render({ thead, tbody, title, asof, stores, shown, rows, modelOf, src }) {
+    // src: 拠点名 → 在庫を読んだ Zort のアカウント。BFT から読んだ拠点は見出しの色を変える
+    const accs = (i) => (src && src[stores[i]]) || [];
+    const bft = (i) => accs(i).includes("BFT");
     // 主要な拠点 (VFF の表で常に出す列) は在庫がなくても列を出す
     const order = orderLocs(stores, [...new Set([...shown, ...stores.map((n, i) => (MAIN.includes(n) || /^event/i.test(n) ? i : -1)).filter((i) => i >= 0)])]);
     const total = (it) => it.qty.reduce((a, v) => a + (v || 0), 0);
@@ -86,12 +89,12 @@
     table.style.width = `${widths.reduce((a, w) => a + w, 0)}px`;
     refit(table);
     thead.innerHTML = `
-      <tr class="title"><th colspan="${ncol}">${esc(title)}</th></tr>
+      <tr class="title"><th colspan="${ncol}">${esc(title)}${order.some(bft) ? ` <span class="src-legend"><i></i>${esc(t("src.bft"))}</span>` : ""}</th></tr>
       <tr class="asof"><th colspan="${ncol}">${esc(asof)}</th></tr>
       <tr class="h1"><th rowspan="2" class="chk-h"><input type="checkbox" class="o-chkall" aria-label="${esc(t("sel.all"))}" title="${esc(t("sel.all"))}"${rows.length && rows.every((it) => rsel(tbody).has(rkey(it))) ? " checked" : ""}></th><th rowspan="2">Model</th><th rowspan="2">Color</th><th rowspan="2">Size</th>
         <th class="info-h" title="${esc(t("oth.salesTitle", { p: salesLabel() }))}">Sales</th>
         <th class="grp ct">Company Total Stock</th>
-        ${order.map((i) => `<th class="grp" title="${esc(stores[i])}">${esc(short(stores[i]))}</th>`).join("")}</tr>
+        ${order.map((i) => `<th class="grp${bft(i) ? " bft" : ""}" title="${esc(stores[i] + (accs(i).length ? `\nZort: ${accs(i).join(" + ")}` : ""))}">${esc(short(stores[i]))}</th>`).join("")}</tr>
       <tr class="h2"><th class="info-h info-now">${esc(salesLabel())}</th><th class="ct">Qty</th>${order.map(() => "<th>Qty</th>").join("")}</tr>`;
     const lv = (q) => (q < 0 ? "lvn" : q === 0 ? "lv0" : q === 1 ? "lv1" : "lv2");
     const body = rows.map((it) => {

@@ -707,3 +707,8 @@ body.drawer-open .ord-fab { right: 400px; }
 .exp-bar .exp-xlsx { border: 0; border-radius: 999px; padding: 6px 14px; background: #1d6f42; color: #fff; font-weight: 700; font-size: 12.5px; cursor: pointer; }
 .exp-bar .exp-xlsx:hover { background: #24864f; }
 @media print { .exp-bar { display: none !important; } }
+
+/* BFT の Zort から在庫を読んでいる拠点の見出し (紫) と凡例 */
+.sheet thead tr.h1 th.grp.bft { background: #ede9fe; color: #5b21b6; }
+.src-legend { margin-left: 14px; font-size: 9pt; font-weight: 600; color: #5b21b6; vertical-align: middle; }
+.src-legend i { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; background: #ede9fe; border: 1px solid #c4b5fd; border-radius: 3px; }

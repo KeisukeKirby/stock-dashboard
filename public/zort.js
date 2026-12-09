@@ -49,15 +49,18 @@
           c = { name: `${ACCOUNT_ONLY[acc] ? String(wh.name).trim() : c.name} (${st.store})`, kind: "other", extra: true };
         }
         let loc = locations.find((l) => l.name === c.name);
-        if (!loc) locations.push((loc = { ...c, stock: {} }));
+        if (!loc) locations.push((loc = { ...c, stock: {}, accounts: [] }));
         for (const [sku, q] of Object.entries(wh.stock)) loc.stock[sku] = (loc.stock[sku] || 0) + q;
+        // この拠点の在庫をどのアカウント (BFT・EDV) の倉庫から読んだか。見出しの色分けに使う
+        if (!loc.accounts.includes(acc)) loc.accounts.push(acc);
       }
     }
     // 拠点の並びは MAP の順 (アカウントが増えても列の順が変わらないように)
     const order = (l) => { const i = MAP.findIndex(([, name]) => name === l.name); return i < 0 ? 99 : i; };
     locations.sort((a, b) => order(a) - order(b));
     const byLocation = Object.fromEntries(locations.map((l) => [l.name, l.stock]));
-    return { fetchedAt: j.fetchedAt, locations, byLocation, names: j.names || {} };
+    const accountsOf = Object.fromEntries(locations.map((l) => [l.name, l.accounts]));
+    return { fetchedAt: j.fetchedAt, locations, byLocation, accountsOf, names: j.names || {} };
   }
 
   const KEY = "zortCache";
