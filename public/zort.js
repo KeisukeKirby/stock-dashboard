@@ -24,6 +24,8 @@
   // 担当アカウントのそのほかの倉庫も「倉庫名 (アカウント名)」の別の列にする (例: EDV の The Mall → "The Mall (EDV)")。
   // 別の列は、VFF / Vivo の在庫が 1 足でもある (マイナスを含む) ときだけ出す。
   const ACCOUNT_ONLY = { EDV: ["K Village", "Central LP"] };
+  // 取引が終わった拠点 (Zort に倉庫が残っていても在庫表に出さない): Central Chidlom (Central CL) は 2026/12 取引終了
+  const ENDED = /chidlom|^centralcl/;
 
   const norm = (s) => String(s || "").toLowerCase().replace(/[\s._\-/()]/g, "");
   const classify = (name) => {
@@ -42,6 +44,7 @@
       const acc = String(st.store).toUpperCase();
       for (const wh of st.warehouses) {
         if (/^(รอ|ของเสีย|สินค้าตัวอย่าง)$/.test(String(wh.name).trim())) continue; // 仮の倉庫は使わない
+        if (ENDED.test(norm(wh.name))) continue; // 取引が終わった拠点の倉庫は読まない
         let c = classify(wh.name);
         const extra = (ACCOUNT_ONLY[acc] && !ACCOUNT_ONLY[acc].includes(c.name)) || (owner[c.name] && owner[c.name] !== acc);
         if (extra) {

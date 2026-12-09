@@ -857,7 +857,7 @@
   // Store Total の列は出さない
   const hiddenAlways = (g) => hasOffice() && g === data.stores.length;
   // 「Details」: Pathwild から右 (主要 6 拠点と Company Total 以外) はボタンを押したときだけ表示する
-  const MAIN_LOCS = ["Office", "Paradise Park", "K Village", "Central CL (Department)", "Siam Discovery", "Central LP", "JB", "KL"];
+  const MAIN_LOCS = ["Office", "Paradise Park", "K Village", "Siam Discovery", "Central LP", "JB", "KL"];
   let showDetails = false;
   try { showDetails = localStorage.getItem("showDetails") === "1"; } catch (_) {}
   const isDetailG = (g) => hasOffice() && g !== groups.length - 1 && !MAIN_LOCS.includes(groups[g]) && !/^event/i.test(groups[g]); // Event は常に表示
@@ -2664,7 +2664,7 @@ if (RETURNS_ON) {
     $("foot").textContent = t("foot", { src }) + (d.allocSource ? " " + t("foot.alloc", { n: fmt(d.allocMoved) }) : "")
       + (d.eventSource ? " " + t("foot.event", { n: fmt(d.eventMoved) }) : "")
       + (d.eventStock ? " " + t("foot.eventStock", { c: d.eventStock.cutoff, s: fmt(d.eventStock.start), o: fmt(d.eventStock.sold), r: fmt(d.eventStock.remain) }) : "")
-      + (d.salesRate ? " " + t("foot.rate", { p: Object.entries(d.salesRate.months).map(([s, v]) => `${s === "Office" ? "Office (Online)" : s} ${v[0]}〜${v[1]} (${v[2]})`).join(" / ") }) : "")
+      + (d.salesRate ? " " + t("foot.rate", { p: Object.entries(d.salesRate.months).filter(([s]) => d.stores.includes(s)).map(([s, v]) => `${s === "Office" ? "Office (Online)" : s} ${v[0]}〜${v[1]} (${v[2]})`).join(" / ") }) : "")
       + (d.zort ? " " + t("foot.zort", { l: d.zort.locs.join(", ") }) : "")
       + ((d.adjustments || []).length ? " " + t("foot.adjust", { n: fmt(d.adjustments.length), list: d.adjustments.map((r) => `${r.date} ${r.store} ${r.code} ${r.qty > 0 ? "+" : ""}${r.qty}`).join(" / ") }) : "")
       + (d.counts || []).map((c) => " " + t("foot.counts", { s: c.store, src: c.source, n: fmt(c.items), b: fmt(c.before), a: fmt(c.after) })).join("")
@@ -2848,9 +2848,24 @@ if (RETURNS_ON) {
   // Zort: 前回の Zort の数 (このブラウザに保存) ですぐ表示し、最新の Zort の数が届いたら表示し直す
   let base = null;       // stock.json そのもの (Zort を当てる前)
   let shownZort = null;  // 表示中の Zort の読み込み時刻
+  // 取引が終わった拠点は在庫表から列ごと除く (Store Total・Company Total にも入れない)。Return は店舗名で保存しているので列がずれない
+  const ENDED_STORES = ["Central CL (Department)"]; // Central Chidlom: 2026/12 取引終了
+  function dropStores(d) {
+    for (const name of ENDED_STORES) {
+      const k = d.stores.indexOf(name);
+      if (k < 0) continue;
+      d.stores.splice(k, 1);
+      d.items.forEach((it) => ["qty", "ret", "rate", "rateEvent"].forEach((f) => { if (Array.isArray(it[f])) it[f].splice(k, 1); }));
+      if (d.totalRow) ["qty", "ret"].forEach((f) => { if (Array.isArray(d.totalRow[f])) d.totalRow[f].splice(k, 1); });
+      ["officeIndex", "eventIndex"].forEach((f) => { if (d[f] != null && d[f] > k) d[f]--; });
+      d.nonStore = (d.nonStore || []).filter((i) => i !== k).map((i) => (i > k ? i - 1 : i));
+      d.counts = (d.counts || []).filter((c) => c.store !== name);
+    }
+  }
   function show(z) {
     const d = JSON.parse(JSON.stringify(base));
     data = d;
+    dropStores(d);
     if (z) applyZort(d, z);
     applyConsign(d);
     moveStore(d, "Paradise Park", d.officeIndex != null ? d.officeIndex + 1 : 0); // 並び: Office → Paradise Park → K Village → …
