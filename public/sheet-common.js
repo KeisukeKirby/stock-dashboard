@@ -78,7 +78,9 @@
     const px = (w) => Math.round(w * 7 + 5);
     let cg = table.querySelector("colgroup");
     if (!cg) { cg = document.createElement("colgroup"); table.insertBefore(cg, thead); }
-    const widths = [3, 20, 13, 4.6, 6.4, 8.5, ...order.map(() => 7)].map(px); // Model は商品名が長いので広め
+    // 拠点の列は、名前のいちばん長い単語が 1 行に入る幅 (例: Run2Paradise)
+    const locW = (i) => Math.max(8.5, Math.max(...short(stores[i]).split(/\s+/).map((w) => w.length)) * 0.92 + 1.5);
+    const widths = [3, 20, 13, 4.6, 6.4, 8.5, ...order.map(locW)].map(px); // Model は商品名が長いので広め
     cg.innerHTML = widths.map((w) => `<col style="width:${w}px">`).join("");
     // 表の幅 = 列幅の合計 (長い商品名で Model 列が広がらないように)
     table.style.width = `${widths.reduce((a, w) => a + w, 0)}px`;
@@ -107,6 +109,7 @@
     body.push(`<tr class="total"><td class="chk"></td><td>Total</td><td></td><td></td><td class="c info">${sumSales == null ? "" : nf(sumSales)}</td>
       <td class="c ct">${nf(rows.reduce((a, it) => a + total(it), 0))}</td>${order.map((i) => `<td class="c">${nf(sum(i))}</td>`).join("")}</tr>`);
     tbody.innerHTML = body.join("");
+    window.SYNC_HEAD(table);
     ctxs.set(table, { stores, order, rows, modelOf, asof });
     const view = table.closest("section.view");
     if (view && window.EXPORT_SOURCES && !window.EXPORT_SOURCES[view.id]) window.EXPORT_SOURCES[view.id] = () => hlSource(table);
@@ -344,6 +347,19 @@
       },
     };
   }
+
+  /* ---------- 見出し 1 段目の実際の高さ → 2 段目 (Qty) の固定位置 (VFF の表でも使う) ---------- */
+  const headObs = new ResizeObserver((es) => es.forEach((e) => { const t = e.target.closest("table"); if (t) t.style.setProperty("--h1-h", `${e.target.offsetHeight}px`); }));
+  const headRow = new WeakMap();
+  window.SYNC_HEAD = (table) => {
+    const tr = table && table.tHead && table.tHead.querySelector("tr.h1");
+    if (!tr) return;
+    const old = headRow.get(table);
+    if (old && old !== tr) headObs.unobserve(old);
+    headRow.set(table, tr);
+    headObs.observe(tr);
+    if (tr.offsetHeight) table.style.setProperty("--h1-h", `${tr.offsetHeight}px`);
+  };
 
   window.OTHER_SHEET = { exportSel, render, salesReady, onSales: (f) => listeners.push(f), consign: () => consign, consignReady, refitAll };
 })();

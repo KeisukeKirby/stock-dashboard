@@ -779,6 +779,7 @@
         k === "qty" ? (i === lastG ? `<th class="${gcls(i).trim()}" title="Quantity">Qty${afBtn(`n${i}`, `${groups[i]} Quantity`)}</th>` : `<th class="no-af${gcls(i)}" title="Quantity">Qty</th>`)
         : k === "ret" ? `<th class="ret-h">Return</th>`
         : `<th class="${k}-h${gcls(i)}" title="${esc(t(`col.${k}.title`))}">${esc(t(`col.${k}`))}</th>`).join(""), () => "")}</tr>`;
+    if (window.SYNC_HEAD) window.SYNC_HEAD($("stockTable"));
     updateFilterUi();
   }
 
