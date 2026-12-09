@@ -11,7 +11,7 @@
     [/คลังสินค้าหลัก|^main|headoffice|^office$/, "Office", "office"],
     [/^online$/, "Office", "office"], // Online 倉庫の在庫は Office に合算する
     [/^kvillage/, "K Village", "store"],
-    [/chidlom|^centralcl/, "Central CL (Department)", "store"],
+    [/chidlom|^centralcl/, "Central Chidlom", "store"], // 通常店舗 (BFT の Central CL 倉庫)。百貨店の委託 (Central Chidlom (Department)) とは別
     [/siam/, "Siam Discovery", "store"],
     [/paradise/, "Paradise Park", "store"],
     [/coollabo.*lp|^centrallp|ladprao|lardprao/, "Central LP", "store"],
@@ -24,10 +24,11 @@
   // 担当アカウントのそのほかの倉庫も「倉庫名 (アカウント名)」の別の列にする (例: EDV の The Mall → "The Mall (EDV)")。
   // 別の列は、VFF / Vivo の在庫が 1 足でもある (マイナスを含む) ときだけ出す。
   const ACCOUNT_ONLY = { EDV: ["K Village", "Central LP"] };
-  // 取引が終わった拠点 (Zort に倉庫が残っていても在庫表に出さない): Central Chidlom (Central CL) は 2026/12 取引終了。Central World も 2026/12 から出さない
-  const ENDED = /chidlom|^centralcl|centralworld/;
-  // ダッシュボードに出さない別アカウントの列 (2026/12): BFT の K Village・Central LP 倉庫 (EDV の列だけ使う)
-  const HIDE_COLS = new Set(["K Village (BFT)", "Central LP (BFT)"]);
+  // 在庫表に出さない拠点 (Zort に倉庫が残っていても読まない): Central World (2026/12)
+  const ENDED = /centralworld/;
+  // ダッシュボードに出さない別アカウントの列 (2026/12): BFT の K Village・Central LP 倉庫 (EDV の列だけ使う)、
+  // EDV の Central Chidlom 倉庫 (百貨店 Central Chidlom (Department) の委託分。通常店舗は BFT の Central CL 倉庫)
+  const HIDE_COLS = new Set(["K Village (BFT)", "Central LP (BFT)", "Central Chidlom (EDV)"]);
 
   const norm = (s) => String(s || "").toLowerCase().replace(/[\s._\-/()]/g, "");
   const classify = (name) => {

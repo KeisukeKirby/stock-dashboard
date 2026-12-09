@@ -857,7 +857,7 @@
   // Store Total の列は出さない
   const hiddenAlways = (g) => hasOffice() && g === data.stores.length;
   // 「Details」: Pathwild から右 (主要 6 拠点と Company Total 以外) はボタンを押したときだけ表示する
-  const MAIN_LOCS = ["Office", "Paradise Park", "K Village", "Siam Discovery", "Central LP", "JB", "KL"];
+  const MAIN_LOCS = ["Office", "Paradise Park", "K Village", "Central Chidlom", "Siam Discovery", "Central LP", "JB", "KL"];
   let showDetails = false;
   try { showDetails = localStorage.getItem("showDetails") === "1"; } catch (_) {}
   const isDetailG = (g) => hasOffice() && g !== groups.length - 1 && !MAIN_LOCS.includes(groups[g]) && !/^event/i.test(groups[g]); // Event は常に表示
@@ -2849,7 +2849,7 @@ if (RETURNS_ON) {
   let base = null;       // stock.json そのもの (Zort を当てる前)
   let shownZort = null;  // 表示中の Zort の読み込み時刻
   // 取引が終わった拠点は在庫表から列ごと除く (Store Total・Company Total にも入れない)。Return は店舗名で保存しているので列がずれない
-  const ENDED_STORES = ["Central CL (Department)"]; // Central Chidlom: 2026/12 取引終了
+  const ENDED_STORES = ["Central CL (Department)"]; // 百貨店 Central Chidlom (Department) の委託分: 2026/12 取引終了 (通常店舗 Central Chidlom は Zort の BFT Central CL 倉庫の列)
   function dropStores(d) {
     for (const name of ENDED_STORES) {
       const k = d.stores.indexOf(name);
@@ -2868,7 +2868,8 @@ if (RETURNS_ON) {
     dropStores(d);
     if (z) applyZort(d, z);
     applyConsign(d);
-    moveStore(d, "Paradise Park", d.officeIndex != null ? d.officeIndex + 1 : 0); // 並び: Office → Paradise Park → K Village → …
+    moveStore(d, "Paradise Park", d.officeIndex != null ? d.officeIndex + 1 : 0); // 並び: Office → Paradise Park → K Village → Central Chidlom → …
+    if (d.stores.includes("K Village") && d.stores.includes("Central Chidlom")) moveStore(d, "Central Chidlom", d.stores.indexOf("K Village") + (d.stores.indexOf("Central Chidlom") < d.stores.indexOf("K Village") ? 0 : 1));
     // 靴下は Socks シートに出すので除き、モデル名のアルファベット順に並べる (同じモデルの中は元の並び: カラー・サイズ順)
     d.items = d.items.filter((it) => !window.IS_SOCKS(it.model));
     // Outstanding PO をモデル・カラー・サイズで行に当てる (在庫一覧にない モデル・カラー・サイズ は行を追加する)

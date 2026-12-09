@@ -6,7 +6,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const nf = (v) => (v == null ? "" : v === 0 ? "-" : v < 0 ? `(${Math.abs(v).toLocaleString("en-US")})` : v.toLocaleString("en-US"));
   const short = (g) => String(g).replace(" (Department)", " (Dept.)");
-  const MAIN = ["Office", "Paradise Park", "K Village", "Siam Discovery", "Central LP"]; // Central CL (Chidlom) は 2026/12 取引終了
+  const MAIN = ["Office", "Paradise Park", "K Village", "Central Chidlom", "Siam Discovery", "Central LP"]; // Central Chidlom = 通常店舗 (Zort)。百貨店の委託 Central Chidlom (Department) は 2026/12 取引終了
   const locRank = (name) => {
     const i = MAIN.indexOf(name);
     return i >= 0 ? i : /^event/i.test(name) ? 50 : 100;
