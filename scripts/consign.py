@@ -4,7 +4,7 @@
   → public/consign.json   { date, source, stores: { 拠点名: { 品番: 数 } } }
       (VFF 以外の表: Vivo・Socks・Oleno・Coolcore と、VFF の委託先の列に使う)
 
-Central Chidlom (Department) は取引終了 (2026/12) のため読まない (ENDED)。
+Central Chidlom (Department)・Central Lat Phrao (Department) はダッシュボードに出さない (ENDED。2026/12)。
 Siam Discovery の VFF 以外 (靴下・Oleno など) は店舗の在庫 Excel から取る (VFF の靴は data/counts の棚卸の数)。
 """
 import collections
@@ -17,8 +17,8 @@ import openpyxl
 
 ROOT = Path(__file__).resolve().parent.parent
 CODE = re.compile(r"^[A-Z]{2,4}\d{2,4}\(.+\)$")
-# 取引が終わった委託先のシート (在庫表に出さない)
-ENDED = {"Central Chidlom (Department)"}
+# ダッシュボードに出さない委託先のシート (取引終了など)
+ENDED = {"Central Chidlom (Department)", "Central Lat Phrao (Department)"}
 # シート名 → ダッシュボードの拠点名 (同じ委託先の 2 枚のシートは合計する)
 NAMES = {
     "K.Pok (2)": "K.Pok",
