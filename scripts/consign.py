@@ -4,7 +4,8 @@
   → public/consign.json   { date, source, stores: { 拠点名: { 品番: 数 } } }
       (VFF 以外の表: Vivo・Socks・Oleno・Coolcore と、VFF の委託先の列に使う)
 
-Central Chidlom (Department)・Central Lat Phrao (Department)・Central World (Department) はダッシュボードに出さない (ENDED。2026/12)。
+Central Chidlom (Department) はダッシュボードの「Central CL (Department)」。
+Central Lat Phrao (Department)・Central World (Department) はダッシュボードに出さない (ENDED。2026/12)。
 Siam Discovery の VFF 以外 (靴下・Oleno など) は店舗の在庫 Excel から取る (VFF の靴は data/counts の棚卸の数)。
 """
 import collections
@@ -18,9 +19,10 @@ import openpyxl
 ROOT = Path(__file__).resolve().parent.parent
 CODE = re.compile(r"^[A-Z]{2,4}\d{2,4}\(.+\)$")
 # ダッシュボードに出さない委託先のシート (取引終了など)
-ENDED = {"Central Chidlom (Department)", "Central Lat Phrao (Department)", "Central World (Department)"}
+ENDED = {"Central Lat Phrao (Department)", "Central World (Department)"}
 # シート名 → ダッシュボードの拠点名 (同じ委託先の 2 枚のシートは合計する)
 NAMES = {
+    "Central Chidlom (Department)": "Central CL (Department)",
     "K.Pok (2)": "K.Pok",
     "Bananarun (2)": "Banana Run",
     "BananaRun": "Banana Run",

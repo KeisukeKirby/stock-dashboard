@@ -6,7 +6,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const nf = (v) => (v == null ? "" : v === 0 ? "-" : v < 0 ? `(${Math.abs(v).toLocaleString("en-US")})` : v.toLocaleString("en-US"));
   const short = (g) => String(g).replace(" (Department)", " (Dept.)");
-  const MAIN = ["Office", "Paradise Park", "K Village", "Central Chidlom", "Siam Discovery", "Central LP"]; // Central Chidlom = 通常店舗 (Zort)。百貨店の委託 Central Chidlom (Department) は 2026/12 取引終了
+  const MAIN = ["Office", "Paradise Park", "K Village", "Central CL (Department)", "Siam Discovery", "Central LP"]; // Central CL の数は委託の表 (Central Chidlom (Department) シート)
   const locRank = (name) => {
     const i = MAIN.indexOf(name);
     return i >= 0 ? i : /^event/i.test(name) ? 50 : 100;
@@ -72,8 +72,8 @@
     // src: 拠点名 → 在庫を読んだ Zort のアカウント。BFT から読んだ拠点は見出しの色を変える
     const accs = (i) => (src && src[stores[i]]) || [];
     const bft = (i) => accs(i).includes("BFT");
-    // 主要な拠点 (VFF の表で常に出す列) は在庫がなくても列を出す
-    const order = orderLocs(stores, [...new Set([...shown, ...stores.map((n, i) => (MAIN.includes(n) || /^event/i.test(n) ? i : -1)).filter((i) => i >= 0)])]);
+    // 主要な拠点 (VFF の表で常に出す列) は在庫がなくても列を出す。Event は在庫があるときだけ (shown に入っているとき)
+    const order = orderLocs(stores, [...new Set([...shown, ...stores.map((n, i) => (MAIN.includes(n) ? i : -1)).filter((i) => i >= 0)])]);
     const total = (it) => it.qty.reduce((a, v) => a + (v || 0), 0);
     const ncol = 1 + 3 + 2 + order.length; // 1 = 行選択のチェック
     // 列幅と縮小率は VFF の在庫一覧と同じ (VFF の表が画面に合わせて縮んでいれば同じ倍率)

@@ -11,7 +11,7 @@
     [/คลังสินค้าหลัก|^main|headoffice|^office$/, "Office", "office"],
     [/^online$/, "Office", "office"], // Online 倉庫の在庫は Office に合算する
     [/^kvillage/, "K Village", "store"],
-    [/chidlom|^centralcl/, "Central Chidlom", "store"], // 通常店舗 (BFT の Central CL 倉庫)。百貨店の委託 (Central Chidlom (Department)) とは別
+    [/chidlom|^centralcl/, "Central CL (Department)", "store"], // 在庫表の数は委託の表 (Central Chidlom (Department) シート) を使う
     [/siam/, "Siam Discovery", "store"],
     [/paradise/, "Paradise Park", "store"],
     [/coollabo.*lp|^centrallp|ladprao|lardprao/, "Central LP", "store"],
@@ -27,7 +27,7 @@
   // 在庫表に出さない拠点 (Zort に倉庫が残っていても読まない): Central World (2026/12)
   const ENDED = /centralworld/;
   // ダッシュボードに出さない別アカウントの列 (2026/12): BFT の K Village・Central LP 倉庫 (EDV の列だけ使う)、
-  // EDV の Central Chidlom 倉庫 (百貨店 Central Chidlom (Department) の委託分。通常店舗は BFT の Central CL 倉庫)
+  // EDV の Central Chidlom 倉庫 (Central CL は委託の表の数を使う)
   const HIDE_COLS = new Set(["K Village (BFT)", "Central LP (BFT)", "Central Chidlom (EDV)"]);
 
   const norm = (s) => String(s || "").toLowerCase().replace(/[\s._\-/()]/g, "");
