@@ -15,8 +15,8 @@
       [--xlsx 計算の内訳.xlsx]
 
   決まり:
-    - 発送は 最後に把握している在庫の日付 以降 (同じ日を含む) のもの、販売は その翌日以降 のものを使う
-      (Siam の 10/30 の在庫表には 10/30 の発送 SD-202610001 が入っていないため)
+    - 発送・販売とも 最後に把握している在庫の日付 の翌日以降 のものを使う
+      (Siam の 10/30 の在庫表には 10/30 の発送 SD-202610001 が入っている。12/10 の店舗の在庫表と照らして確認)
     - 販売表の品名は品番に読み替える (VFF の靴: scripts/sales_rate.py の SkuMatcher、靴以外: scripts/dept_sales.py)
     - 同じ商品で品番が 2 つあるもの (例: V-Soul Black の VFF0008(BK,W38) と VFF0008(BK26,W38)) は、
       販売を在庫の多いほうから引く
@@ -185,7 +185,7 @@ def compute(store, base, base_date, docs, sales, m, names):
         rows[c]["base"] = v
     used_docs, lines, unmatched = [], [], []
     for d in sorted(docs, key=lambda d: d["date"]):
-        if d["date"] < base_date:
+        if d["date"] <= base_date:
             continue
         sign = 1 if STORE_WH[store].search(d["to"]) else -1 if STORE_WH[store].search(d["from"]) else 0
         if not sign:
