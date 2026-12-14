@@ -8,6 +8,8 @@
       --sales "Sales Record_Coollabo Shop 2026.xlsx"   ("BFT Central CL"・"BFT Siam Dis" シートの半月ごとの販売)
       --transfers transfers.json                  (/api/zort-sales?transfers=1&from=... の結果)
       [--names zort.json]                         (/api/zort の結果。新しい品番の商品名に使う)
+      [--siam-count data/store_counts/siam_discovery_YYYYMMDD.json]
+                                                  (店舗の在庫表 + その後の毎日の売上報告。下の「店舗の在庫表」)
       [--xlsx 計算の内訳.xlsx]
 
   決まり:
@@ -16,6 +18,9 @@
     - 販売表の品名は品番に読み替える (VFF の靴: scripts/sales_rate.py の SkuMatcher、靴以外: scripts/dept_sales.py)
     - 同じ商品で品番が 2 つあるもの (例: V-Soul Black の VFF0008(BK,W38) と VFF0008(BK26,W38)) は、
       販売を在庫の多いほうから引く
+    - 店舗の在庫表 (--siam-count) があるとき、Siam Discovery は
+        数えた品番 = 在庫表の数 − 在庫表の日以降の販売 (sales の date >= 在庫表の date) + 在庫表の日以降の発送
+        数えていない品番 (在庫表の写真にないページ) = 上の計算 (販売表の月末まで) − 売上報告の販売すべて
     - 先に scripts/consign.py で consign.json を作ってから実行する (consign.py は 2 店の数をこの計算の前の数に戻す)
 """
 import collections
@@ -216,6 +221,36 @@ def compute(store, base, base_date, docs, sales, m, names):
     return stock, rows, used_docs, lines, unmatched
 
 
+def apply_count(stock, path, docs, names):
+    """店舗の在庫表 (data/store_counts/siam_discovery_*.json。data/counts は convert.py の棚卸なので別の場所) で Siam Discovery の数を置き換える"""
+    j = json.loads(Path(path).read_text(encoding="utf-8"))
+    cdate = datetime.date.fromisoformat(j["date"])
+    counted = collections.Counter(j["counted"])
+    after = collections.Counter()   # 在庫表の日以降の販売
+    every = collections.Counter()   # 売上報告の販売すべて
+    for x in j["sales"]:
+        every[x["sku"]] += x["qty"]
+        if datetime.date.fromisoformat(x["date"]) >= cdate:
+            after[x["sku"]] += x["qty"]
+    moved = collections.Counter()
+    for d in docs:
+        if d["date"] >= cdate and STORE_WH[SD].search(d["to"]):
+            for c, q in d["items"]:
+                moved[c] += q
+    new, rows = collections.Counter(), []
+    for c in sorted(set(stock) | set(counted) | set(moved), key=lambda c: (c[:3] != "VFF", c)):
+        if c in counted:
+            v = counted[c] - after[c] + moved[c]
+            rows.append([c, names.get(c, ""), stock[c] - (every[c] - after[c]), counted[c], after[c] or None, moved[c] or None, v, "在庫表"])
+        else:
+            v = stock[c] - every[c] + moved[c]
+            if not (stock[c] or v):
+                continue
+            rows.append([c, names.get(c, ""), stock[c] - (every[c] - after[c]), None, after[c] or None, moved[c] or None, v, "計算 (在庫表にない)"])
+        new[c] = v
+    return new, rows, j
+
+
 def write_xlsx(path, results, names, info):
     from openpyxl.styles import Alignment, Font, PatternFill
     wb = openpyxl.Workbook()
@@ -242,6 +277,11 @@ def write_xlsx(path, results, names, info):
             w2.append([str(date), item, q, pick])
         for date, item, q in un:
             w2.append([str(date), item, q, "（品番に読み替えられず、引いていない）"])
+        if store == SD and info[SD].get("count_rows"):
+            w4 = wb.create_sheet("Siam 在庫表 " + info[SD]["count_date"])
+            w4.append(["品番", "商品名", "計算 (在庫表の前日まで)", "在庫表の数", "− 在庫表の日以降の販売", "+ 在庫表の日以降の発送", "最新の在庫", "元の数"])
+            for r in info[SD]["count_rows"]:
+                w4.append(r)
         w3 = wb.create_sheet(("CL" if store == CL else "Siam") + " 発送")
         w3.append(["伝票", "日付", "移動元", "移動先", "品番", "商品名", "数量"])
         for d in docs:
@@ -269,6 +309,12 @@ def main(args):
         sales = read_sales(arg(args, "--sales"), sheet)
         results[store] = compute(store, base, bdate, docs, sales, m, names)
         info[store] = {"base_date": bdate, "sales_to": max(d for d, *_ in sales)}
+    if arg(args, "--siam-count"):
+        stock, rows, used, lines, un = results[SD]
+        new, crow, cj = apply_count(stock, arg(args, "--siam-count"), docs, names)
+        results[SD] = (new, rows, used, lines, un)
+        info[SD].update(count_rows=crow, count_date=cj["date"], sales_to=max(datetime.date.fromisoformat(x["date"]) for x in cj["sales"]))
+        print(f"Siam Discovery: store count {cj['date']} ({len(cj['counted'])} SKUs) + sales report -> {sum(new.values()):.0f}")
     out = json.loads(CONSIGN.read_text(encoding="utf-8"))
     out.setdefault("latest", {})
     for store, (stock, rows, used, lines, un) in results.items():
@@ -276,6 +322,8 @@ def main(args):
         out["stores"][store] = {k: int(v) if v == int(v) else v for k, v in sorted(stock.items()) if v}
         out["latest"][store] = {"base": str(i["base_date"]), "salesTo": str(i["sales_to"]),
                                 "transfers": [d["number"] for d in used], "unmatched": len(un)}
+        if i.get("count_date"):
+            out["latest"][store]["count"] = i["count_date"]
         for c in stock:
             if c in names and c not in out["names"]:
                 out["names"][c] = names[c]
