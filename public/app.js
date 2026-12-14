@@ -933,6 +933,7 @@
     // モデル順の並び (並べ替えなし) のときだけ
     if (infoOn() && !state.sort && items.length) {
       const out = [];
+      const SHOW_SIZE_ROWS = false;
       const gOf = (x) => String(x.size)[0];
       const subRows = (it) => {
         const mk = osKey(it.model);
@@ -957,7 +958,8 @@
       items.forEach((it, n) => {
         if (n === 0 || planKey(items[n - 1]) !== planKey(it)) out.push(planRow(it));
         out.push(rows[n]);
-        if (n === items.length - 1 || osKey(items[n + 1].model) !== osKey(it.model) || gOf(items[n + 1]) !== gOf(it)) out.push(subRows(it));
+        // サイズ別の販売・比率の行 (By size / Total) は出さない: 比率は Order の右の「在庫比率/販売比率」の列に出している (2026/12)
+        if (SHOW_SIZE_ROWS && (n === items.length - 1 || osKey(items[n + 1].model) !== osKey(it.model) || gOf(items[n + 1]) !== gOf(it))) out.push(subRows(it));
       });
       rows.splice(0, rows.length, ...out);
     }
