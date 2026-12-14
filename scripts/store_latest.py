@@ -10,6 +10,8 @@
       [--names zort.json]                         (/api/zort の結果。新しい品番の商品名に使う)
       [--siam-count data/store_counts/siam_discovery_YYYYMMDD.json]
                                                   (店舗の在庫表 + その後の毎日の売上報告。下の「店舗の在庫表」)
+      [--cl-sales data/store_sales/central_cl_YYYYMM.json]
+                                                  (販売表の月末より後の Central CL の売上報告。品番ごとの販売を引く)
       [--xlsx 計算の内訳.xlsx]
 
   決まり:
@@ -251,6 +253,26 @@ def apply_count(stock, path, docs, names):
     return new, rows, j
 
 
+def apply_sales(stock, path, names):
+    """売上報告 (data/store_sales/*.json) の販売を引く。同じ商品の 2 つの品番は在庫の多いほうから"""
+    j = json.loads(Path(path).read_text(encoding="utf-8"))
+    eq = collections.defaultdict(set)
+    for c, n in names.items():
+        k = shoe_key(n)
+        if k and c.startswith("VFF"):
+            eq[k].add(c)
+    lines = []
+    for x in j["sales"]:
+        c, q = x["sku"], x["qty"]
+        cands = sorted(eq.get(shoe_key(names.get(c, "")), set()) | {c})
+        pick = max(cands, key=lambda y: (stock[y], y == c))
+        if stock[pick] <= 0:
+            pick = c
+        stock[pick] -= q
+        lines.append((datetime.date.fromisoformat(x["date"]), x["text"], q, pick))
+    return stock, lines, j
+
+
 def write_xlsx(path, results, names, info):
     from openpyxl.styles import Alignment, Font, PatternFill
     wb = openpyxl.Workbook()
@@ -315,6 +337,14 @@ def main(args):
         results[SD] = (new, rows, used, lines, un)
         info[SD].update(count_rows=crow, count_date=cj["date"], sales_to=max(datetime.date.fromisoformat(x["date"]) for x in cj["sales"]))
         print(f"Siam Discovery: store count {cj['date']} ({len(cj['counted'])} SKUs) + sales report -> {sum(new.values()):.0f}")
+    if arg(args, "--cl-sales"):
+        stock, rows, used, lines, un = results[CL]
+        stock, more, sj = apply_sales(stock, arg(args, "--cl-sales"), names)
+        for d, t, q, c in more:
+            rows[c]["sold"] += q
+        results[CL] = (stock, rows, used, lines + more, un)
+        info[CL]["sales_to"] = datetime.date.fromisoformat(sj["to"])
+        print(f"Central CL: sales report {sj['from']}..{sj['to']} {sum(q for *_, q, _ in more):.0f} pcs")
     out = json.loads(CONSIGN.read_text(encoding="utf-8"))
     out.setdefault("latest", {})
     for store, (stock, rows, used, lines, un) in results.items():
