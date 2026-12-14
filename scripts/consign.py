@@ -7,6 +7,7 @@
 Central Chidlom (Department) はダッシュボードの「Central CL (Department)」。
 Central Lat Phrao (Department)・Central World (Department) はダッシュボードに出さない (ENDED。2026/12)。
 Siam Discovery の VFF 以外 (靴下・Oleno など) は店舗の在庫 Excel から取る (VFF の靴は data/counts の棚卸の数)。
+このあと scripts/store_latest.py を実行して、Central CL・Siam Discovery を最新の在庫 (発送・販売を反映した数) にする。
 """
 import collections
 import json

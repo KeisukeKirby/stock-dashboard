@@ -2718,7 +2718,7 @@ if (RETURNS_ON) {
     };
     const locs = [];
     // VFF の在庫がない倉庫は VFF の表に出さない (Vivo の表には出る)
-    // Siam Discovery と Central CL は店舗の棚卸 (data/counts) の数を使う
+    // Siam Discovery と Central CL は consign.json の数 (applyConsign。最後に把握している在庫 + 発送 − 販売) を使い、Zort の倉庫の数は使わない
     const VFF_SKIP = ["Thaniya", "Siam Discovery", "Central CL (Department)"];
     // 拠点名に (BFT)・(EDV) が付く別の列は、VFF の在庫 (靴下を除く) があるときだけ出す
     const hasVff = (loc) => Object.entries(loc.stock).some(([sku, q]) => q && sku.startsWith("VFF") && !window.IS_SOCKS(z.names[sku]));
@@ -2778,7 +2778,6 @@ if (RETURNS_ON) {
     if (!CONSIGN || d.officeIndex == null) return;
     const byCode = new Map(d.items.filter((it) => it.code).map((it) => [it.code, it]));
     for (const [store, m] of Object.entries(CONSIGN.stores || {})) {
-      if (store === "Siam Discovery") continue; // Siam Discovery の VFF は店舗の棚卸の数
       const vff = Object.entries(m).filter(([code]) => code.startsWith("VFF"));
       if (!vff.some(([, q]) => q)) continue;
       let k = d.stores.indexOf(store);
@@ -2853,8 +2852,8 @@ if (RETURNS_ON) {
   // 取引が終わった拠点は在庫表から列ごと除く (Store Total・Company Total にも入れない)。Return は店舗名で保存しているので列がずれない
   const ENDED_STORES = [];
   function dropStores(d) {
-    // Central CL は委託の表 (consign.json の Central Chidlom (Department) シート) の数で上書きするので、以前の棚卸の注記は出さない
-    d.counts = (d.counts || []).filter((c) => c.store !== "Central CL (Department)");
+    // Central CL・Siam Discovery は consign.json の数 (scripts/store_latest.py: 最後に把握している在庫 + 発送 − 販売) で上書きするので、以前の棚卸の注記は出さない
+    d.counts = (d.counts || []).filter((c) => c.store !== "Central CL (Department)" && c.store !== "Siam Discovery");
     for (const name of ENDED_STORES) {
       const k = d.stores.indexOf(name);
       if (k < 0) continue;
