@@ -914,7 +914,7 @@
     shown = items;
     const all = items.length === data.items.length;
     const rows = items.map((it) => `<tr data-id="${it._id}" data-pk="${esc(planKey(it))}"${rowSel.has(it._id) ? ' class="rsel"' : ""}>
-        <td class="chk"><input type="checkbox" class="row-chk"${rowSel.has(it._id) ? " checked" : ""} aria-label="${esc(`${it.model} ${it.color} ${it.size}`)}"></td><td title="${esc(it.code || "")}">${esc(shortModel(it.model))}</td><td title="${esc(it.color)}">${esc(it.color)}</td><td class="c">${esc(it.size)}</td>
+        <td class="chk"><input type="checkbox" class="row-chk"${rowSel.has(it._id) ? " checked" : ""} aria-label="${esc(`${it.model} ${it.color} ${it.size}`)}"></td><td class="mdl" data-model="${esc(it.model)}" title="${esc(`${it.code || ""}\n${t("mh.click")}`)}">${esc(shortModel(it.model))}</td><td title="${esc(it.color)}">${esc(it.color)}</td><td class="c">${esc(it.size)}</td>
         ${((q_) => segs(() => infoCellsHtml(it), (g) => {
           const q = q_[g];
           const tot = g >= data.stores.length;
@@ -1746,6 +1746,40 @@
         </tbody></table></details>`;
     }).join("");
   }
+  // モデル名を押す → そのモデルの全カラー・全サイズ (表に出していないサイズも) の販売実績
+  //   2023〜2026・Import・Sales Total = オフィスの在庫管理表 (office_sheet.json)。表にないモデルの 2026 は月平均販売 × 月数
+  const mhDlg = $("mhDlg");
+  function openModelHist(model) {
+    const mk = osKey(shortModel(model));
+    const key = (c, s) => `${osKey(c)}|${s}`;
+    const rows = new Map();
+    (OS ? OS.rows : []).filter((r) => osKey(shortModel(r.model)) === mk).forEach((r) => rows.set(key(r.color, r.size), { color: r.color, size: r.size, os: r, q: 0, shown: false }));
+    const shownIds = new Set(data.items.map((it) => `${it.model}|${it.code}|${it.color}|${it.size}`));
+    const months = (s) => (data.salesRate && data.salesRate.months[s] ? data.salesRate.months[s][2] : 0);
+    (data.allItems || data.items).filter((it) => osKey(shortModel(it.model)) === mk).forEach((it) => {
+      const k = key(it.color, it.size);
+      const r = rows.get(k) || { color: it.color, size: it.size, os: null, q: 0, shown: false, est: 0 };
+      r.q += sum(it.qty);
+      r.shown = r.shown || shownIds.has(`${it.model}|${it.code}|${it.color}|${it.size}`);
+      if (!r.os && Array.isArray(it.rate)) r.est = (r.est || 0) + sum(it.rate.map((v, g) => (v || 0) * months(data.stores[g])));
+      rows.set(k, r);
+    });
+    const list = [...rows.values()].sort((a, b) => String(a.size)[0].localeCompare(String(b.size)[0]) || a.color.localeCompare(b.color) || sizeKey(a.size)[1] - sizeKey(b.size)[1]);
+    const v = (r, k) => (r.os ? r.os[k] : k === "s2026" && r.est ? Math.round(r.est) : null);
+    const cell = (x) => `<td class="c">${x == null ? "–" : nf(x)}</td>`;
+    const tot = (k) => sum(list.map((r) => v(r, k) || 0));
+    $("mhTitle").textContent = shortModel(model);
+    $("mhBody").innerHTML = !list.length ? `<p class="recv-empty">${esc(t("mh.none"))}</p>` : `<table class="ord-list mh-list"><thead><tr><th>Color</th><th>Size</th><th>Import</th><th>2023</th><th>2024</th><th>2025</th><th>2026</th><th>Sales Total</th><th>${esc(t("mh.stock"))}</th></tr></thead><tbody>
+      ${list.map((r) => `<tr${r.shown ? "" : ' class="mh-hidden"'}><td>${esc(r.color)}</td><td class="c">${esc(r.size)}</td>${["imp", "s2023", "s2024", "s2025", "s2026", "st"].map((k) => cell(v(r, k))).join("")}<td class="c b">${nf(r.q)}</td></tr>`).join("")}
+      <tr class="mh-tot"><td>Total</td><td></td>${["imp", "s2023", "s2024", "s2025", "s2026", "st"].map((k) => cell(tot(k))).join("")}<td class="c b">${nf(sum(list.map((r) => r.q)))}</td></tr></tbody></table>`;
+    $("mhNote").textContent = t(list.some((r) => r.os) ? "mh.note" : "mh.noteNoOs");
+    if (!mhDlg.open) mhDlg.showModal();
+  }
+  $("tbody").addEventListener("click", (e) => {
+    const td = e.target.closest("td.mdl");
+    if (td && !window.getSelection().toString()) openModelHist(td.dataset.model);
+  });
+
   function openOrdHistory() {
     renderOrdHistory();
     if (!odlg.open) odlg.showModal();
@@ -2867,6 +2901,17 @@ if (RETURNS_ON) {
       d.counts = (d.counts || []).filter((c) => c.store !== name);
     }
   }
+  // 販売が終わったモデル・カラー: 在庫のあるサイズだけ表に出す (m = モデル、c = カラー、g = M/W。名前は記号を除いた小文字)
+  const HIDE_EMPTY = [
+    { m: "cvthemp" }, { m: "spyridonevo" }, { m: "vaqua" },
+    { m: "vrun", c: ["ivoryyellow", "blackyellow"], g: "M" },
+    { m: "vrun", c: ["deeplakeivory", "limeblue", "blueblue", "blackyellowpurple"], g: "W" },
+    { m: "vtrain20", c: ["blackyellow"], g: "M" }, { m: "vtrek", c: ["blackblack"], g: "W" },
+  ];
+  // 表に出さない: Alitza Loop (在庫はない。経理の処理待ち)・V-Alpha Black のウィメンズ
+  const DROP_ITEMS = [{ m: "alitzaloop" }, { m: "valpha", c: ["black"], g: "W" }];
+  const itemRule = (r, it) => osKey(shortModel(it.model)) === r.m && (!r.c || r.c.includes(osKey(it.color))) && (!r.g || String(it.size)[0] === r.g);
+
   function show(z) {
     const d = JSON.parse(JSON.stringify(base));
     data = d;
@@ -2958,6 +3003,12 @@ if (RETURNS_ON) {
     const live = new Set(d.items.filter((it) => it.qty.some((q) => q) || it._po || it._jb || it._kl).map(gkey));
     d.zeroItems = d.items.filter((it) => !live.has(gkey(it)));
     d.items = d.items.filter((it) => live.has(gkey(it)));
+    // 販売が終わったモデル・カラーは在庫のあるサイズだけ出す (HIDE_EMPTY)。DROP は表から除く (2026/12)
+    // モデル名を押すと、出していないサイズも含めた販売実績を出す (openModelHist。d.allItems を使う)
+    d.allItems = [...d.items, ...d.zeroItems].filter((it) => !DROP_ITEMS.some((r) => itemRule(r, it)));
+    const hasStock = (it) => it.qty.some((q) => q) || it._po || it._jb || it._kl;
+    d.items = d.items.filter((it) => !DROP_ITEMS.some((r) => itemRule(r, it)) && (hasStock(it) || !HIDE_EMPTY.some((r) => itemRule(r, it))));
+    d.zeroItems = d.zeroItems.filter((it) => !DROP_ITEMS.some((r) => itemRule(r, it)));
     // オフィスの在庫管理表の列を モデル・カラー・サイズ で当てる
     if (OS) {
       const rows = new Map(OS.rows.map((r) => [`${osKey(r.model)}|${osKey(r.color)}|${r.size}`, r]));
