@@ -172,6 +172,46 @@ async function byLocation(res, accs, url) {
   res.status(200).json({ sku, ym, rows: Object.values(rows), at: new Date().toISOString() });
 }
 
+// 倉庫間の移動 (Transfer) の確認用: GET /api/zort-sales?transfers=1&wh=central%20cl|chidlom|siam&from=2026-09-01&to=2026-12-31
+//   → 各アカウントの Transfer の一覧から、移動元・移動先の倉庫名が wh (正規表現・大文字小文字を区別しない) に当たるものを返す
+//     (伝票番号・日付・状態・移動元・移動先・品番と数量だけ。Zort の API の名前が分からないので、いくつか試して使えたものを返す)
+async function transfers(res, accs, url) {
+  const re = new RegExp(String(url.searchParams.get("wh") || "central ?cl|chidlom|siam"), "i");
+  const from = String(url.searchParams.get("from") || "2026-09-01");
+  const to = String(url.searchParams.get("to") || new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10));
+  const PATHS = ["Transfer/GetTransfers", "Transfer/GetTransferList", "Inventory/GetTransfers", "Stock/GetTransfers"];
+  const out = [];
+  for (const acc of accs) {
+    const r = { account: acc.name, tried: [], keys: null, docs: [] };
+    out.push(r);
+    let whName = {};
+    try { whName = await warehouseNames(acc); } catch (_) {}
+    const whOf = (o, ...ks) => { const v = pick(o, ...ks); return v == null ? "" : String(whName[String(v)] || v); };
+    for (const path of PATHS) {
+      let list = [];
+      try {
+        for (let page = 1; page <= 40; page++) {
+          const j = await call(acc, path, { page, limit: PAGE, createdafter: from, createdbefore: to, transferdateafter: from, transferdatebefore: to });
+          const l = j.list || [];
+          list.push(...l);
+          if (l.length < PAGE) break;
+        }
+      } catch (e) { r.tried.push(`${path}: ${e.message}`); continue; }
+      r.tried.push(`${path}: OK ${list.length}`);
+      if (list[0]) r.keys = Object.keys(list[0]);
+      for (const o of list) {
+        const src = whOf(o, "warehousename", "fromwarehousename", "sourcewarehousename", "warehousecode", "fromwarehousecode", "sourcewarehousecode", "fromwarehouse");
+        const dst = whOf(o, "towarehousename", "destinationwarehousename", "targetwarehousename", "towarehousecode", "destinationwarehousecode", "targetwarehousecode", "towarehouse");
+        if (!re.test(src) && !re.test(dst)) continue;
+        const items = (o.list || o.items || o.detail || []).map((it) => ({ sku: String(pick(it, "sku") || ""), name: String(pick(it, "name") || ""), qty: Number(pick(it, "number", "quantity", "qty") || 0) }));
+        r.docs.push({ number: pick(o, "number", "transferno", "code", "id"), date: String(pick(o, "transferdate", "date", "createdatetime", "createdate") || "").slice(0, 10), status: pick(o, "status"), from: src, to: dst, items, itemKeys: items.length ? null : Object.keys(o).filter((k) => Array.isArray(o[k])) });
+      }
+      break;
+    }
+  }
+  res.status(200).json({ wh: re.source, from, to, accounts: out, at: new Date().toISOString() });
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const accs = accounts();
@@ -179,6 +219,7 @@ module.exports = async (req, res) => {
   try {
     if (/[?&]probe=1/.test(req.url || "")) return await probe(res, accs);
     if (/[?&]byloc=1/.test(req.url || "")) return await byLocation(res, accs, new URL(req.url, "http://x"));
+    if (/[?&]transfers=1/.test(req.url || "")) return await transfers(res, accs, new URL(req.url, "http://x"));
     if (!KV_URL || !KV_TOKEN) return res.status(503).json({ error: "storage not configured" });
     const t0 = Date.now();
     const months = monthsUntilNow();
