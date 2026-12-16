@@ -164,6 +164,8 @@ def read_transfers(path):
     docs = []
     for acc in j.get("accounts", []):
         for d in acc.get("docs", []):
+            if str(d.get("status") or "Success").lower() != "success":  # Pending (まだ届いていない) の発送は足さない
+                continue
             docs.append({"account": acc["account"], "number": d["number"], "date": datetime.date.fromisoformat(d["date"]),
                          "from": d["from"], "to": d["to"], "items": [(fix_code(i["sku"]), i["qty"]) for i in d["items"]]})
     return docs

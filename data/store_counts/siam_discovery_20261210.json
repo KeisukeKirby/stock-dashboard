@@ -587,23 +587,47 @@
    "text": "Oleno ultimate 37-29 black"
   },
   {
-   "date": "2026-12-10",
+   "date": "2026-12-11",
    "sku": "VFF0026(FU,W39)",
    "qty": 1,
    "text": "Spiderwalk W39 Fuchsia"
   },
   {
-   "date": "2026-12-10",
+   "date": "2026-12-11",
    "sku": "VFF0008(PP,W39)",
    "qty": 1,
    "text": "V-Soul W39 purple"
   },
   {
-   "date": "2026-12-10",
+   "date": "2026-12-12",
    "sku": "VFF0027(FI,L)",
    "qty": 1,
    "text": "Vff mini crew L fig"
+  },
+  {
+   "date": "2026-12-15",
+   "sku": "VFF0027(IV,M)",
+   "qty": 1,
+   "text": "Mini Crew Summer M Ivory"
+  },
+  {
+   "date": "2026-12-15",
+   "sku": "OLN0001(BK,29)",
+   "qty": 1,
+   "text": "Oleno ultimate 27-29 black"
+  },
+  {
+   "date": "2026-12-15",
+   "sku": "OLN0001(BK,27)",
+   "qty": 1,
+   "text": "Oleno ultimate 25-27 black"
+  },
+  {
+   "date": "2026-12-15",
+   "sku": "BFJ0001(GY,L)",
+   "qty": 1,
+   "text": "BFJ L Gray"
   }
  ],
- "salesSource": "店舗の毎日の売上報告 (12/1〜12/9 は日付なしのため 12/1 として記録)"
+ "salesSource": "店舗の毎日の売上報告 (12/1〜12/9 は日付なしのため 12/1 として記録。12/11〜12/15 は 2026-12-16 に届いた報告: 12/11・12/12 の 3 点は 12/10 の分として先に受け取っていたものと同じ)"
 }
