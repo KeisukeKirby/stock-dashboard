@@ -313,7 +313,7 @@
    "VFF0008(FU,W41)": -1,
    "VFF0008(LI/GN,W36)": 1,
    "VFF0008(LI/GN,W37)": 1,
-   "VFF0008(LI/GN,W38)": -1,
+   "VFF0008(LI/GN,W38)": -2,
    "VFF0008(LI/GN,W40)": 1,
    "VFF0008(PP,W37)": 2,
    "VFF0008(PP,W38)": 1,
@@ -349,7 +349,7 @@
    "VFF0022(IV/G,M44)": 1,
    "VFF0022(IV/G,M45)": 2,
    "VFF0022(IV/G,M46)": 2,
-   "VFF0022(IV/G,W38)": 3,
+   "VFF0022(IV/G,W38)": 2,
    "VFF0022(IV/G,W40)": 1,
    "VFF0022(MT/BK,M43)": 1,
    "VFF0022(MT/BK,M45)": 1,
@@ -1187,7 +1187,7 @@
  "latest": {
   "Central CL (Department)": {
    "base": "2026-10-31",
-   "salesTo": "2026-12-13",
+   "salesTo": "2026-12-16",
    "transfers": [
     "CL-202611001",
     "CL-202611002",
