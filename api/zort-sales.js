@@ -172,6 +172,53 @@ async function byLocation(res, accs, url) {
   res.status(200).json({ sku, ym, rows: Object.values(rows), at: new Date().toISOString() });
 }
 
+// 拠点の売上金額の確認用: GET /api/zort-sales?amount=1&wh=Kvillage&ym=2026-03 (&to=2026-12-16 でその日までに絞る)
+//   → 1 か月分の受注のうち、倉庫名が wh と同じものについて、受注と明細の数値項目をそれぞれ合計して返す
+//     (全明細 / VFF の靴の明細 (VFF00xx で靴下以外) の 2 つ。ID・電話番号などの項目は除く。顧客情報は返さない)
+const SKIP_KEY = /id$|code|phone|tel|zip|post|tax|number$|no$/i;
+const addNums = (sum, o) => {
+  for (const [k, v] of Object.entries(o || {})) {
+    if (SKIP_KEY.test(k) && k !== "number") continue;
+    const n = typeof v === "number" ? v : (typeof v === "string" && /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : NaN);
+    if (Number.isFinite(n)) sum[k] = (sum[k] || 0) + n;
+  }
+};
+const isVffShoe = (sku, name) => /^VFF\d/i.test(sku) && !/^VFF00(16|27|28|29)/i.test(sku) && !/socks?\b/i.test(name);
+async function amountOf(res, accs, url) {
+  const wh = String(url.searchParams.get("wh") || "Kvillage");
+  const ym = String(url.searchParams.get("ym") || "");
+  const to = String(url.searchParams.get("to") || "");
+  if (!/^\d{4}-\d{2}$/.test(ym)) return res.status(400).json({ error: "ym=YYYY-MM" });
+  const out = { wh, ym, to: to || null, orders: 0, orderSums: {}, allItems: {}, vffShoeItems: {}, vffPairs: 0, orderKeys: null, itemKeys: null, statuses: {} };
+  for (const acc of accs) {
+    const [whName, orders] = await Promise.all([warehouseNames(acc), ordersOf(acc, ym)]);
+    for (const o of orders) {
+      const status = String(pick(o, "status") || "");
+      if (/void|cancel/i.test(status)) continue;
+      const date = String(pick(o, "orderdate", "orderDate", "createdatetime") || "").slice(0, 10);
+      if (date && !date.startsWith(ym)) continue;
+      if (to && date && date > to) continue;
+      const whc = pick(o, "warehousecode", "warehouseCode");
+      if (String(whName[String(whc)] || pick(o, "warehousename", "warehouse") || "") !== wh) continue;
+      out.orders++;
+      out.statuses[status] = (out.statuses[status] || 0) + 1;
+      if (!out.orderKeys) out.orderKeys = Object.keys(o);
+      const { list, items, ...head } = o;
+      addNums(out.orderSums, head);
+      for (const it of o.list || o.items || []) {
+        if (!out.itemKeys) out.itemKeys = Object.keys(it);
+        addNums(out.allItems, it);
+        const sku = String(pick(it, "sku") || "").trim();
+        if (isVffShoe(sku, String(pick(it, "name") || ""))) {
+          addNums(out.vffShoeItems, it);
+          out.vffPairs += Number(pick(it, "number", "quantity", "qty") || 0);
+        }
+      }
+    }
+  }
+  res.status(200).json({ ...out, at: new Date().toISOString() });
+}
+
 // 倉庫間の移動 (Transfer) の確認用: GET /api/zort-sales?transfers=1&wh=central%20cl|chidlom|siam&from=2026-09-01&to=2026-12-31
 //   → 各アカウントの Transfer の一覧から、移動元・移動先の倉庫名が wh (正規表現・大文字小文字を区別しない) に当たるものを返す
 //     (伝票番号・日付・状態・移動元・移動先・品番と数量だけ。Zort の API の名前が分からないので、いくつか試して使えたものを返す)
@@ -219,6 +266,7 @@ module.exports = async (req, res) => {
   try {
     if (/[?&]probe=1/.test(req.url || "")) return await probe(res, accs);
     if (/[?&]byloc=1/.test(req.url || "")) return await byLocation(res, accs, new URL(req.url, "http://x"));
+    if (/[?&]amount=1/.test(req.url || "")) return await amountOf(res, accs, new URL(req.url, "http://x"));
     if (/[?&]transfers=1/.test(req.url || "")) return await transfers(res, accs, new URL(req.url, "http://x"));
     if (!KV_URL || !KV_TOKEN) return res.status(503).json({ error: "storage not configured" });
     const t0 = Date.now();
