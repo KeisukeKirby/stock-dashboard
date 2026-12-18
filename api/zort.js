@@ -24,9 +24,10 @@ const SKIP = /^(รอ|ของเสีย|สินค้าตัวอย�
 const ACC_SKIP = { EDV: /^คลังสินค้าหลัก$/ };
 const accSkip = (acc, name) => (ACC_SKIP[acc.name.toUpperCase()] || /$^/).test(name.trim());
 const skipWh = (acc, name) => SKIP.test(name.trim());
-// ACC_SKIP の倉庫 (EDV の本倉庫) は VFF・Vivo の数が仮のマイナスなので読まないが、
-// Coolcore (CC・CP) は本当の在庫なので、それだけ読む (Oleno・BFJ・Tabi (MTB) はこの倉庫でも仮のマイナス)
-const PARTIAL_KEEP = /^(CC|CP)\d/;
+// ACC_SKIP の倉庫 (EDV の本倉庫) は VFF の数が仮のマイナスなので読まないが、
+// Coolcore (CC・CP) と Vivo (VV) は本当の在庫なので、それだけ読む (Oleno・BFJ・Tabi (MTB) はこの倉庫でも仮のマイナス)
+// Vivo: 2026/12 の新しい入荷 (Office 分) は EDV の本倉庫に入っている
+const PARTIAL_KEEP = /^(CC|CP|VV)\d/;
 const norm = (s) => String(s || "").toLowerCase().replace(/[\s._\-/()]/g, "");
 
 function accounts() {

@@ -34,7 +34,14 @@
   function applyZort(d, z) {
     if (!z) return;
     const codes = new Set(d.items.map((it) => it.code));
+    // EDV の本倉庫 (คลังสินค้าหลัก) の在庫は Office に合算する (Vivo の Office 分の入荷は EDV の本倉庫に入る)
+    const byLoc = {};
     for (const [loc, m] of Object.entries(z.byLocation)) {
+      const name = /^(คลังสินค้าหลัก|Office) \(EDV\)$/.test(loc) ? "Office" : loc;
+      const t = (byLoc[name] = byLoc[name] || {});
+      for (const [sku, q] of Object.entries(m)) t[sku] = (t[sku] || 0) + q;
+    }
+    for (const [loc, m] of Object.entries(byLoc)) {
       let k = d.stores.indexOf(loc);
       if (k < 0) {
         d.stores.push(loc);
@@ -64,8 +71,10 @@
     }
     d.zortAt = window.ZORT_TIME(z.fetchedAt);
     d.src = z.accountsOf || {}; // 拠点 → 在庫を読んだ Zort のアカウント (見出しの色分け)
+    if (Object.entries(z.byLocation).some(([l, m]) => /^(คลังสินค้าหลัก|Office) \(EDV\)$/.test(l) && Object.entries(m).some(([k, q]) => q && k.startsWith("VV"))))
+      d.src = { ...d.src, Office: [...new Set([...(d.src.Office || []), "EDV"])] }; // Office = BFT + EDV の本倉庫
     // Zort に来ていない拠点 (棚卸だけの数) は使わない
-    d.stores.forEach((loc, k) => { if (!(loc in z.byLocation)) d.items.forEach((it) => (it.qty[k] = null)); });
+    d.stores.forEach((loc, k) => { if (!(loc in byLoc)) d.items.forEach((it) => (it.qty[k] = null)); });
   }
   let base = null, shownAt = null;
   const show = (z) => {

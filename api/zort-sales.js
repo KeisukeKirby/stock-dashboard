@@ -174,7 +174,7 @@ async function byLocation(res, accs, url) {
 
 // 拠点の売上金額の確認用: GET /api/zort-sales?amount=1&wh=Kvillage&ym=2026-03 (&to=2026-12-16 でその日までに絞る)
 //   → 1 か月分の受注のうち、倉庫名が wh と同じものについて、受注と明細の数値項目をそれぞれ合計して返す
-//     (全明細 / VFF の靴の明細 (VFF00xx で靴下以外) の 2 つ。ID・電話番号などの項目は除く。顧客情報は返さない)
+//     (全明細 / VFF の靴の明細 (VFF00xx で靴下以外) / Vivo (VV) の明細 の 3 つ。ID・電話番号などの項目は除く。顧客情報は返さない)
 const SKIP_KEY = /id$|code|phone|tel|zip|post|tax|number$|no$/i;
 const addNums = (sum, o) => {
   for (const [k, v] of Object.entries(o || {})) {
@@ -189,7 +189,7 @@ async function amountOf(res, accs, url) {
   const ym = String(url.searchParams.get("ym") || "");
   const to = String(url.searchParams.get("to") || "");
   if (!/^\d{4}-\d{2}$/.test(ym)) return res.status(400).json({ error: "ym=YYYY-MM" });
-  const out = { wh, ym, to: to || null, orders: 0, orderSums: {}, allItems: {}, vffShoeItems: {}, vffPairs: 0, orderKeys: null, itemKeys: null, statuses: {} };
+  const out = { wh, ym, to: to || null, orders: 0, orderSums: {}, allItems: {}, vffShoeItems: {}, vffPairs: 0, vivoItems: {}, vivoPairs: 0, orderKeys: null, itemKeys: null, statuses: {} };
   for (const acc of accs) {
     const [whName, orders] = await Promise.all([warehouseNames(acc), ordersOf(acc, ym)]);
     for (const o of orders) {
@@ -212,6 +212,10 @@ async function amountOf(res, accs, url) {
         if (isVffShoe(sku, String(pick(it, "name") || ""))) {
           addNums(out.vffShoeItems, it);
           out.vffPairs += Number(pick(it, "number", "quantity", "qty") || 0);
+        }
+        if (/^VV\d/i.test(sku)) {
+          addNums(out.vivoItems, it);
+          out.vivoPairs += Number(pick(it, "number", "quantity", "qty") || 0);
         }
       }
     }
