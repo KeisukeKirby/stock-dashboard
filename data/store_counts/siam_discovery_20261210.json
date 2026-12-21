@@ -645,7 +645,49 @@
    "sku": "BFJ0001(GY,M)",
    "qty": 1,
    "text": "BF (M) gray"
+  },
+  {
+   "date": "2026-12-17",
+   "sku": "VFF0023(BK,M44)",
+   "qty": 1,
+   "text": "V-ALPHA M44 black (CNY; the report has no date, between 16 and 18 Dec)"
+  },
+  {
+   "date": "2026-12-18",
+   "sku": "OLN0002(BK,27)",
+   "qty": 1,
+   "text": "Oleno ultimate ASO 25-27 black"
+  },
+  {
+   "date": "2026-12-18",
+   "sku": "OLN0005(BK/GY,27)",
+   "qty": 1,
+   "text": "Oleno ultimate TNG 25-27 black/Gray"
+  },
+  {
+   "date": "2026-12-18",
+   "sku": "OLN0001(BK,27)",
+   "qty": 1,
+   "text": "Oleno ultimate 25-27 black"
+  },
+  {
+   "date": "2026-12-20",
+   "sku": "VFF0024(BK,M43)",
+   "qty": 1,
+   "text": "TRAILOPE M43 black"
+  },
+  {
+   "date": "2026-12-20",
+   "sku": "OLN0001(BK,25)",
+   "qty": 1,
+   "text": "Oleno ultimate 23-25 black"
+  },
+  {
+   "date": "2026-12-20",
+   "sku": "VFF0005(BK/BK,M42)",
+   "qty": 1,
+   "text": "V-TRAIN 2.0 M42 total black"
   }
  ],
- "salesSource": "店舗の毎日の売上報告 (12/1〜12/9 は日付なしのため 12/1 として記録。12/11〜12/15 は 2026-12-16 に届いた報告: 12/11・12/12 の 3 点は 12/10 の分として先に受け取っていたものと同じ)、12/16 の売上報告"
+ "salesSource": "店舗の毎日の売上報告 (12/1〜12/9 は日付なしのため 12/1 として記録。12/11〜12/15 は 2026-12-16 に届いた報告: 12/11・12/12 の 3 点は 12/10 の分として先に受け取っていたものと同じ)、12/16 の売上報告、12/17〜12/20 の売上報告 (12/19 は販売なし)"
 }

@@ -1,9 +1,9 @@
 {
  "store": "Central CL (Department)",
  "from": "2026-12-01",
- "to": "2026-12-16",
+ "to": "2026-12-20",
  "source": "店舗の毎日の売上報告 (12/1・12/2・12/3・12/4・12/5・12/9 (2 枚)・12/11・12/12・12/13 ・12/14・12/16 の表) と เคาท์ดาวน์ の売上 (日付なしのため 12/13 として記録)",
- "note": "品番が分からず引いていないもの: 12/11 VFF SOCKS MINI CREW Gray L (Mini Crew に Gray の品番がない)、12/13 品名なしの ฿940 の行",
+ "note": "品番が分からず引いていないもの: 12/11 VFF SOCKS MINI CREW Gray L (Mini Crew に Gray の品番がない)、12/13 品名なしの ฿940 の行、12/18 CP outdoor chill Towel (色の記載なし)",
  "sales": [
   {
    "date": "2026-12-01",
@@ -190,6 +190,18 @@
    "sku": "VFF0008(LI/GN,W38)",
    "qty": 1,
    "text": "V-soul lime green W/38 (coupon, net 0)"
+  },
+  {
+   "date": "2026-12-17",
+   "sku": "VFF0027(BK,L)",
+   "qty": 1,
+   "text": "Mini crew Black L"
+  },
+  {
+   "date": "2026-12-18",
+   "sku": "BFJ0001(YL,L)",
+   "qty": 1,
+   "text": "BFJ Socks Yellow L"
   }
  ]
 }
