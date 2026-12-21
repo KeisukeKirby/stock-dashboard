@@ -223,6 +223,52 @@ async function amountOf(res, accs, url) {
   res.status(200).json({ ...out, at: new Date().toISOString() });
 }
 
+// 期間の売上の集計用 (週報など): GET /api/zort-sales?range=1&from=2026-12-14&to=2026-12-20
+//   → 期間の受注 (取消を除く) を アカウント・倉庫・販売チャネル ごとにまとめ、受注数・金額 (税込)・VAT と、
+//     ブランド別 (VFF 靴 / VFF 靴下 / Vivo / BFJ / Oleno / Coolcore / Tabi / そのほか) の数量・金額・VAT、日別の金額を返す (顧客情報は返さない)
+const brandOf = (sku, name) => {
+  if (/^VFF00(16|27|28|29)/i.test(sku) || (/^VFF/i.test(sku) && /socks?\b/i.test(name))) return "VFF socks";
+  if (/^VFF/i.test(sku)) return "VFF shoes";
+  if (/^VV/i.test(sku)) return "Vivo";
+  if (/^BFJ/i.test(sku)) return "BFJ";
+  if (/^OLN/i.test(sku)) return "Oleno";
+  if (/^(CC|CP)\d/i.test(sku)) return "Coolcore";
+  if (/^MTB/i.test(sku)) return "Tabi";
+  return "Other";
+};
+async function rangeOf(res, accs, url) {
+  const from = String(url.searchParams.get("from") || ""), to = String(url.searchParams.get("to") || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) return res.status(400).json({ error: "from=YYYY-MM-DD&to=YYYY-MM-DD" });
+  const months = [];
+  for (let [y, m] = from.slice(0, 7).split("-").map(Number); `${y}-${String(m).padStart(2, "0")}` <= to.slice(0, 7); m === 12 ? (y++, (m = 1)) : m++) months.push(`${y}-${String(m).padStart(2, "0")}`);
+  if (months.length > 2) return res.status(400).json({ error: "up to 2 months" });
+  const n = (v) => Number(v || 0);
+  const groups = {};
+  for (const acc of accs) {
+    const whName = await warehouseNames(acc);
+    for (const ym of months) {
+      for (const o of await ordersOf(acc, ym)) {
+        if (/void|cancel/i.test(String(pick(o, "status") || ""))) continue;
+        const date = String(pick(o, "orderdate", "orderDate", "createdatetime") || "").slice(0, 10);
+        if (!date || date < from || date > to) continue;
+        const ch = String(pick(o, "saleschannel", "salesChannel") || "");
+        const wh = String(whName[String(pick(o, "warehousecode", "warehouseCode"))] || pick(o, "warehousename", "warehouse") || "");
+        const k = [acc.name, wh, ch].join("\t");
+        const g = (groups[k] = groups[k] || { account: acc.name, warehouse: wh, channel: ch, orders: 0, amount: 0, vat: 0, byDate: {}, brands: {} });
+        g.orders++; g.amount += n(o.amount); g.vat += n(o.vatamount);
+        g.byDate[date] = (g.byDate[date] || 0) + n(o.amount);
+        for (const it of o.list || o.items || []) {
+          const sku = String(pick(it, "sku") || "").trim();
+          const b = brandOf(sku, String(pick(it, "name") || ""));
+          const x = (g.brands[b] = g.brands[b] || { qty: 0, total: 0, vat: 0 });
+          x.qty += n(pick(it, "number", "quantity", "qty")); x.total += n(it.totalprice); x.vat += n(it.totalprice_vat);
+        }
+      }
+    }
+  }
+  res.status(200).json({ from, to, groups: Object.values(groups), at: new Date().toISOString() });
+}
+
 // 倉庫間の移動 (Transfer) の確認用: GET /api/zort-sales?transfers=1&wh=central%20cl|chidlom|siam&from=2026-09-01&to=2026-12-31
 //   → 各アカウントの Transfer の一覧から、移動元・移動先の倉庫名が wh (正規表現・大文字小文字を区別しない) に当たるものを返す
 //     (伝票番号・日付・状態・移動元・移動先・品番と数量だけ。Zort の API の名前が分からないので、いくつか試して使えたものを返す)
@@ -270,6 +316,7 @@ module.exports = async (req, res) => {
   try {
     if (/[?&]probe=1/.test(req.url || "")) return await probe(res, accs);
     if (/[?&]byloc=1/.test(req.url || "")) return await byLocation(res, accs, new URL(req.url, "http://x"));
+    if (/[?&]range=1/.test(req.url || "")) return await rangeOf(res, accs, new URL(req.url, "http://x"));
     if (/[?&]amount=1/.test(req.url || "")) return await amountOf(res, accs, new URL(req.url, "http://x"));
     if (/[?&]transfers=1/.test(req.url || "")) return await transfers(res, accs, new URL(req.url, "http://x"));
     if (!KV_URL || !KV_TOKEN) return res.status(503).json({ error: "storage not configured" });
