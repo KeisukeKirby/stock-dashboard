@@ -1,6 +1,7 @@
 // VFF の靴以外 (Vivo・VFF の靴下・Barefoot Japan・Oleno・Coolcore (CC・CP)・Tabi (MTB)) の販売足数を Zort の受注から数える API  —  Vercel Function
 //
 //   GET /api/zort-sales            → { from, to, months, sales: { 品番: 足数 }, at }   (2026-01 から今月まで)
+//   GET /api/zort-sales?orders=1&from=&to=&ch= → 受注の一覧 (日時つき・顧客情報なし)
 //   GET /api/zort-sales?probe=1    → 受注データの形の確認用 (項目名・件数だけ。顧客情報は返さない)
 //
 // 拠点の決まりは VFF の月平均販売 (scripts/sales_rate.py) と同じ: Online・Event・K Village・Central LP・Paradise Park の販売だけ数える。
@@ -309,6 +310,36 @@ async function transfers(res, accs, url) {
   res.status(200).json({ wh: re.source, from, to, accounts: out, at: new Date().toISOString() });
 }
 
+// 受注の一覧 (日時つき): GET /api/zort-sales?orders=1&from=YYYY-MM-DD&to=YYYY-MM-DD&ch=LINE|Shopee|Lazada
+//   → 販売チャネルが ch (正規表現) に当たる受注を 1 件ずつ返す (伝票番号・チャネル・倉庫・受注日時・作成日時・発送日・状態・品番と数量だけ。顧客情報は返さない)
+async function orderList(res, accs, url) {
+  const from = String(url.searchParams.get("from") || ""), to = String(url.searchParams.get("to") || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) return res.status(400).json({ error: "from=YYYY-MM-DD&to=YYYY-MM-DD" });
+  const re = new RegExp(String(url.searchParams.get("ch") || "LINE|Shopee|Lazada"), "i");
+  const months = [];
+  for (let [y, m] = from.slice(0, 7).split("-").map(Number); `${y}-${String(m).padStart(2, "0")}` <= to.slice(0, 7); m === 12 ? (y++, (m = 1)) : m++) months.push(`${y}-${String(m).padStart(2, "0")}`);
+  if (months.length > 4) return res.status(400).json({ error: "up to 4 months" });
+  const out = [];
+  for (const acc of accs) {
+    const whName = await warehouseNames(acc);
+    for (const ym of months) {
+      for (const o of await ordersOf(acc, ym)) {
+        const date = String(pick(o, "orderdate", "orderDate", "createdatetime") || "").slice(0, 10);
+        if (!date || date < from || date > to) continue;
+        const ch = String(pick(o, "saleschannel", "salesChannel") || "");
+        if (!re.test(ch)) continue;
+        out.push({
+          account: acc.name, number: pick(o, "number"), channel: ch,
+          warehouse: String(whName[String(pick(o, "warehousecode", "warehouseCode"))] || pick(o, "warehousename", "warehouse") || ""),
+          status: pick(o, "status"), orderdate: pick(o, "orderdate"), created: pick(o, "createdatetime"), shippingdate: pick(o, "shippingdate"),
+          items: (o.list || o.items || []).map((it) => ({ sku: String(pick(it, "sku") || "").trim(), name: String(pick(it, "name") || ""), qty: Number(pick(it, "number", "quantity", "qty") || 0) })),
+        });
+      }
+    }
+  }
+  res.status(200).json({ from, to, ch: re.source, orders: out, at: new Date().toISOString() });
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const accs = accounts();
@@ -318,6 +349,7 @@ module.exports = async (req, res) => {
     if (/[?&]byloc=1/.test(req.url || "")) return await byLocation(res, accs, new URL(req.url, "http://x"));
     if (/[?&]range=1/.test(req.url || "")) return await rangeOf(res, accs, new URL(req.url, "http://x"));
     if (/[?&]amount=1/.test(req.url || "")) return await amountOf(res, accs, new URL(req.url, "http://x"));
+    if (/[?&]orders=1/.test(req.url || "")) return await orderList(res, accs, new URL(req.url, "http://x"));
     if (/[?&]transfers=1/.test(req.url || "")) return await transfers(res, accs, new URL(req.url, "http://x"));
     if (!KV_URL || !KV_TOKEN) return res.status(503).json({ error: "storage not configured" });
     const t0 = Date.now();
