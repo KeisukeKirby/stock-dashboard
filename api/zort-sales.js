@@ -310,12 +310,13 @@ async function transfers(res, accs, url) {
   res.status(200).json({ wh: re.source, from, to, accounts: out, at: new Date().toISOString() });
 }
 
-// 受注の一覧 (日時つき): GET /api/zort-sales?orders=1&from=YYYY-MM-DD&to=YYYY-MM-DD&ch=LINE|Shopee|Lazada
+// 受注の一覧 (日時つき): GET /api/zort-sales?orders=1&from=YYYY-MM-DD&to=YYYY-MM-DD&ch=LINE|Shopee|Lazada[&sku=^VV]
 //   → 販売チャネルが ch (正規表現) に当たる受注を 1 件ずつ返す (伝票番号・チャネル・倉庫・受注日時・作成日時・発送日・状態・品番と数量だけ。顧客情報は返さない)
 async function orderList(res, accs, url) {
   const from = String(url.searchParams.get("from") || ""), to = String(url.searchParams.get("to") || "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) return res.status(400).json({ error: "from=YYYY-MM-DD&to=YYYY-MM-DD" });
   const re = new RegExp(String(url.searchParams.get("ch") || "LINE|Shopee|Lazada"), "i");
+  const skuRe = url.searchParams.get("sku") ? new RegExp(String(url.searchParams.get("sku")), "i") : null; // 品番 (正規表現) を含む受注だけ
   const months = [];
   for (let [y, m] = from.slice(0, 7).split("-").map(Number); `${y}-${String(m).padStart(2, "0")}` <= to.slice(0, 7); m === 12 ? (y++, (m = 1)) : m++) months.push(`${y}-${String(m).padStart(2, "0")}`);
   if (months.length > 4) return res.status(400).json({ error: "up to 4 months" });
@@ -328,11 +329,12 @@ async function orderList(res, accs, url) {
         if (!date || date < from || date > to) continue;
         const ch = String(pick(o, "saleschannel", "salesChannel") || "");
         if (!re.test(ch)) continue;
+        if (skuRe && !(o.list || o.items || []).some((it) => skuRe.test(String(pick(it, "sku") || "")))) continue;
         out.push({
           account: acc.name, number: pick(o, "number"), channel: ch,
           warehouse: String(whName[String(pick(o, "warehousecode", "warehouseCode"))] || pick(o, "warehousename", "warehouse") || ""),
           status: pick(o, "status"), orderdate: pick(o, "orderdate"), created: pick(o, "createdatetime"), shippingdate: pick(o, "shippingdate"),
-          items: (o.list || o.items || []).map((it) => ({ sku: String(pick(it, "sku") || "").trim(), name: String(pick(it, "name") || ""), qty: Number(pick(it, "number", "quantity", "qty") || 0) })),
+          items: (o.list || o.items || []).map((it) => ({ sku: String(pick(it, "sku") || "").trim(), name: String(pick(it, "name") || ""), qty: Number(pick(it, "number", "quantity", "qty") || 0), total: Number(it.totalprice || 0), vat: Number(it.totalprice_vat || 0) })),
         });
       }
     }
