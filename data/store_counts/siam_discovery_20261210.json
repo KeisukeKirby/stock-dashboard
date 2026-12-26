@@ -687,7 +687,73 @@
    "sku": "VFF0005(BK/BK,M42)",
    "qty": 1,
    "text": "V-TRAIN 2.0 M42 total black"
+  },
+  {
+   "date": "2026-12-21",
+   "sku": "VFF0008(BK26,W38)",
+   "qty": 1,
+   "text": "V-Soul W38 black"
+  },
+  {
+   "date": "2026-12-21",
+   "sku": "VFF0026(BR/BK,M41)",
+   "qty": 1,
+   "text": "Spiderwalk W41 brown black (Brown/Black is men's sizes only: recorded as M41, which Siam received on 18 Dec)"
+  },
+  {
+   "date": "2026-12-22",
+   "sku": "VFF0008(PP,W40)",
+   "qty": 1,
+   "text": "V-Soul W40 purple"
+  },
+  {
+   "date": "2026-12-22",
+   "sku": "VFF0022(BK,M45)",
+   "qty": 1,
+   "text": "Breezandal M45 black"
+  },
+  {
+   "date": "2026-12-22",
+   "sku": "OLN0001(BK,29)",
+   "qty": 1,
+   "text": "Oleno ultimate 27-29 black"
+  },
+  {
+   "date": "2026-12-22",
+   "sku": "VFF0005(BK/BK,M45)",
+   "qty": 1,
+   "text": "V-TRAIN 2.0 M45 Total black"
+  },
+  {
+   "date": "2026-12-23",
+   "sku": "VFF0028(BK,L)",
+   "qty": 1,
+   "text": "VFF crew L black"
+  },
+  {
+   "date": "2026-12-24",
+   "sku": "VFF0031(TT/BK,W37)",
+   "qty": 1,
+   "text": "Groudsplay LS W37 black"
+  },
+  {
+   "date": "2026-12-24",
+   "sku": "OLN0001(BK,29)",
+   "qty": 1,
+   "text": "Oleno ultimate 27-29 black"
+  },
+  {
+   "date": "2026-12-25",
+   "sku": "VFF0008(LI/GN,W38)",
+   "qty": 1,
+   "text": "V-Soul W38 lime green"
+  },
+  {
+   "date": "2026-12-25",
+   "sku": "VFF0008(PP,W38)",
+   "qty": 1,
+   "text": "V-Soul W38 purple"
   }
  ],
- "salesSource": "店舗の毎日の売上報告 (12/1〜12/9 は日付なしのため 12/1 として記録。12/11〜12/15 は 2026-12-16 に届いた報告: 12/11・12/12 の 3 点は 12/10 の分として先に受け取っていたものと同じ)、12/16 の売上報告、12/17〜12/20 の売上報告 (12/19 は販売なし)"
+ "salesSource": "店舗の毎日の売上報告 (12/1〜12/9 は日付なしのため 12/1 として記録。12/11〜12/15 は 2026-12-16 に届いた報告: 12/11・12/12 の 3 点は 12/10 の分として先に受け取っていたものと同じ)、12/16 の売上報告、12/17〜12/20 の売上報告 (12/19 は販売なし)、12/21〜12/25 の売上報告"
 }
