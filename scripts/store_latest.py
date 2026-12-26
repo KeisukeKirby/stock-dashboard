@@ -351,7 +351,8 @@ def main(args):
     out.setdefault("latest", {})
     for store, (stock, rows, used, lines, un) in results.items():
         i = info[store]
-        out["stores"][store] = {k: int(v) if v == int(v) else v for k, v in sorted(stock.items()) if v}
+        # マイナスになった品番は 0 として載せる (販売報告の品番違いなどで実在庫より多く引かれた分。下の negative に一覧を出す)
+        out["stores"][store] = {k: int(v) if v == int(v) else v for k, v in sorted(stock.items()) if v > 0}
         out["latest"][store] = {"base": str(i["base_date"]), "salesTo": str(i["sales_to"]),
                                 "transfers": [d["number"] for d in used], "unmatched": len(un)}
         if i.get("count_date"):
