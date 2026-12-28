@@ -753,7 +753,121 @@
    "sku": "VFF0008(PP,W38)",
    "qty": 1,
    "text": "V-Soul W38 purple"
+  },
+  {
+   "date": "2026-12-26",
+   "sku": "VFF0008(LI/GN,W38)",
+   "qty": 1,
+   "text": "V-Soul W38 lime green"
+  },
+  {
+   "date": "2026-12-26",
+   "sku": "VFF0008(LI/GN,W39)",
+   "qty": 1,
+   "text": "V-Soul W39 lime green"
+  },
+  {
+   "date": "2026-12-26",
+   "sku": "VFF0009(BK,W37)",
+   "qty": 1,
+   "text": "KSO EVO W37 black"
+  },
+  {
+   "date": "2026-12-26",
+   "sku": "VFF0023(BK,M41)",
+   "qty": 1,
+   "text": "V-ALPHA M41 black"
+  },
+  {
+   "date": "2026-12-26",
+   "sku": "VFF0026(TT/BK,W40)",
+   "qty": 1,
+   "text": "Spiderwalk W40 total black"
+  },
+  {
+   "date": "2026-12-26",
+   "sku": "OLN0001(BK,25)",
+   "qty": 2,
+   "text": "Oleno ultimate 23-25 black 2 pairs"
+  },
+  {
+   "date": "2026-12-26",
+   "sku": "VFF0022(BK,W36)",
+   "qty": 1,
+   "text": "Breezandal W36 black"
+  },
+  {
+   "date": "2026-12-26",
+   "sku": "OLN0001(BK,25)",
+   "qty": 1,
+   "text": "Oleno ultimate 23-25 black"
+  },
+  {
+   "date": "2026-12-26",
+   "sku": "VFF0031(TT/BK,W38)",
+   "qty": 1,
+   "text": "Groudsplay LS W38 total black"
+  },
+  {
+   "date": "2026-12-26",
+   "sku": "BFJ0001(YL,S)",
+   "qty": 1,
+   "text": "BFJ S Yellow"
+  },
+  {
+   "date": "2026-12-27",
+   "sku": "VFF0002(BK/LI/BK,M43)",
+   "qty": 1,
+   "text": "V-ran M43 black lime black"
+  },
+  {
+   "date": "2026-12-27",
+   "sku": "VFF0002(BK/LI/BK,M44)",
+   "qty": 1,
+   "text": "V-ran M44 black lime black"
+  },
+  {
+   "date": "2026-12-27",
+   "sku": "VFF0027(IV,XL)",
+   "qty": 2,
+   "text": "Mini Crew XL Ivory 2 pairs"
+  },
+  {
+   "date": "2026-12-27",
+   "sku": "VFF0026(TT/BK,M42)",
+   "qty": 1,
+   "text": "Spiderwalk M42 total black"
+  },
+  {
+   "date": "2026-12-27",
+   "sku": "VFF0027(BK,L)",
+   "qty": 1,
+   "text": "Mini Crew L black"
+  },
+  {
+   "date": "2026-12-27",
+   "sku": "VFF0028(BK,M)",
+   "qty": 1,
+   "text": "Crew M black"
+  },
+  {
+   "date": "2026-12-27",
+   "sku": "VFF0031(TT/BK,M41)",
+   "qty": 1,
+   "text": "Groudsplay LS M41 total black"
+  },
+  {
+   "date": "2026-12-27",
+   "sku": "VFF0029(BK,M)",
+   "qty": 1,
+   "text": "High (Crew) M black"
+  },
+  {
+   "date": "2026-12-27",
+   "sku": "VFF0005(BK/BK,W39)",
+   "qty": 1,
+   "text": "V-TRAIN 2.0 W39 total black"
   }
  ],
- "salesSource": "店舗の毎日の売上報告 (12/1〜12/9 は日付なしのため 12/1 として記録。12/11〜12/15 は 2026-12-16 に届いた報告: 12/11・12/12 の 3 点は 12/10 の分として先に受け取っていたものと同じ)、12/16 の売上報告、12/17〜12/20 の売上報告 (12/19 は販売なし)、12/21〜12/25 の売上報告"
+ "salesSource": "店舗の毎日の売上報告 (12/1〜12/9 は日付なしのため 12/1 として記録。12/11〜12/15 は 2026-12-16 に届いた報告: 12/11・12/12 の 3 点は 12/10 の分として先に受け取っていたものと同じ)、12/16 の売上報告、12/17〜12/20 の売上報告 (12/19 は販売なし)、12/21〜12/27 の売上報告"
 }
