@@ -1,0 +1,826 @@
+{
+  "version": "0.5.0",
+  "_note": "補充提案ページのルール。数字とリストはすべてここに置く(コードに数字を書かない)。【仮】= provisional の値は 8 章のテスト結果を見て決める。",
+  "stores": {
+    "kv": {
+      "name": "K Village",
+      "kind": "direct",
+      "timingSensitive": true,
+      "refill": {
+        "weekday": 1
+      },
+      "types": [
+        "vff",
+        "vivo",
+        "socks",
+        "oleno",
+        "coolcore"
+      ],
+      "onlyModels": {
+        "coolcore": [
+          "Multi-Chill"
+        ]
+      },
+      "stock": [
+        [
+          "EDV",
+          "Kvillage"
+        ]
+      ],
+      "salesWarehouses": [
+        [
+          "EDV",
+          "Kvillage"
+        ]
+      ],
+      "dn": {
+        "BFT": "Kvillage",
+        "EDV": "Kvillage"
+      },
+      "dnPrefix": [
+        "KV"
+      ],
+      "exclude": [],
+      "units": {
+        "vff": [
+          1,
+          1
+        ],
+        "vivo": [
+          1,
+          1
+        ],
+        "socks": [
+          1,
+          2
+        ],
+        "oleno": [
+          1,
+          2
+        ],
+        "coolcore": [
+          1,
+          2
+        ]
+      },
+      "storageLimit": null
+    },
+    "lp": {
+      "name": "Central LP",
+      "kind": "deptOwn",
+      "timingSensitive": false,
+      "refill": {
+        "weekday": 1
+      },
+      "types": [
+        "vff",
+        "vivo",
+        "socks",
+        "oleno",
+        "coolcore"
+      ],
+      "stock": [
+        [
+          "EDV",
+          "Coollabo Cen LP 3F"
+        ]
+      ],
+      "salesWarehouses": [
+        [
+          "EDV",
+          "Coollabo Cen LP 3F"
+        ]
+      ],
+      "dn": {
+        "BFT": "Central LP",
+        "EDV": "Coollabo Cen LP 3F"
+      },
+      "dnPrefix": [
+        "LP"
+      ],
+      "exclude": [
+        {
+          "model": "Spidrwalk",
+          "colors": [
+            "Lime Green"
+          ],
+          "note": "returned 18 Dec 2026"
+        },
+        {
+          "model": "V-Soul",
+          "colors": [
+            "Fuchsia",
+            "Nude",
+            "Silver"
+          ],
+          "note": "returned 18 Dec 2026"
+        },
+        {
+          "model": "V-Run",
+          "colors": [
+            "Black/Blue",
+            "Dusty Pink",
+            "Total Black"
+          ],
+          "note": "returned 18 Dec 2026"
+        },
+        {
+          "model": "Breezandal",
+          "colors": [
+            "Mustard/Black"
+          ],
+          "note": "returned 18 Dec 2026"
+        },
+        {
+          "model": "Graspifier",
+          "colors": [
+            "Total Black"
+          ],
+          "note": "returned 18 Dec 2026"
+        },
+        {
+          "model": "Groundsplay",
+          "colors": [
+            "Black"
+          ],
+          "note": "returned 18 Dec 2026"
+        },
+        {
+          "model": "KSO EVO",
+          "colors": [
+            "Fig/A Green"
+          ],
+          "note": "returned 18 Dec 2026"
+        },
+        {
+          "model": "Trailope",
+          "colors": [
+            "Deep Lake"
+          ],
+          "note": "returned 18 Dec 2026"
+        },
+        {
+          "model": "V-Alpha",
+          "colors": [
+            "Lime Green/Black"
+          ],
+          "note": "returned 18 Dec 2026"
+        }
+      ],
+      "units": {
+        "vff": [
+          1,
+          1
+        ],
+        "vivo": [
+          1,
+          1
+        ],
+        "socks": [
+          1,
+          2
+        ],
+        "oleno": [
+          1,
+          2
+        ],
+        "coolcore": [
+          5,
+          5
+        ]
+      },
+      "storageLimit": null
+    },
+    "th": {
+      "name": "Thaniya",
+      "kind": "deptOwn",
+      "timingSensitive": true,
+      "refill": {
+        "weekday": 1
+      },
+      "types": [
+        "oleno",
+        "coolcore"
+      ],
+      "stock": [
+        [
+          "EDV",
+          "Thaniya"
+        ],
+        [
+          "BFT",
+          "Thaniya"
+        ]
+      ],
+      "salesWarehouses": [
+        [
+          "EDV",
+          "Thaniya"
+        ],
+        [
+          "BFT",
+          "Thaniya"
+        ]
+      ],
+      "dn": {
+        "BFT": "Thaniya",
+        "EDV": "Thaniya"
+      },
+      "dnPrefix": [
+        "TNY"
+      ],
+      "exclude": [],
+      "units": {
+        "oleno": [
+          1,
+          2
+        ],
+        "coolcore": [
+          5,
+          5
+        ]
+      },
+      "storageLimit": null
+    },
+    "sd": {
+      "name": "Siam Discovery",
+      "kind": "dept",
+      "timingSensitive": true,
+      "refill": {
+        "weekday": 4
+      },
+      "types": [
+        "vff",
+        "socks",
+        "oleno"
+      ],
+      "consign": "Siam Discovery",
+      "salesSheet": "BFT Siam Dis",
+      "dn": {
+        "BFT": "Siam Discovery"
+      },
+      "dnPrefix": [
+        "SD"
+      ],
+      "exclude": [],
+      "units": {
+        "vff": [
+          1,
+          1
+        ],
+        "socks": [
+          1,
+          2
+        ],
+        "oleno": [
+          1,
+          2
+        ]
+      },
+      "storageLimit": null
+    },
+    "cl": {
+      "name": "Central CL",
+      "kind": "dept",
+      "timingSensitive": false,
+      "refill": {
+        "weekday": 4
+      },
+      "types": [
+        "vff",
+        "socks",
+        "oleno",
+        "coolcore"
+      ],
+      "consign": "Central CL (Department)",
+      "salesSheet": "BFT Central CL",
+      "dn": {
+        "BFT": "Central CL",
+        "EDV": "Central Chidlom"
+      },
+      "dnPrefix": [
+        "CL"
+      ],
+      "exclude": [],
+      "units": {
+        "vff": [
+          1,
+          1
+        ],
+        "socks": [
+          1,
+          2
+        ],
+        "oleno": [
+          1,
+          2
+        ],
+        "coolcore": [
+          1,
+          2
+        ]
+      },
+      "storageLimit": null
+    },
+    "pp": {
+      "name": "Paradise Park",
+      "kind": "direct",
+      "timingSensitive": false,
+      "warehouseRole": true,
+      "refill": {
+        "monthDays": [
+          15,
+          30
+        ]
+      },
+      "types": [
+        "vff",
+        "vivo",
+        "oleno"
+      ],
+      "stock": [
+        [
+          "BFT",
+          "Paradise Park"
+        ]
+      ],
+      "salesWarehouses": [
+        [
+          "BFT",
+          "Paradise Park"
+        ]
+      ],
+      "dn": {
+        "BFT": "Paradise Park"
+      },
+      "dnPrefix": [
+        "PD",
+        "PLD",
+        "PRD"
+      ],
+      "returnPrefix": [
+        "CNPD",
+        "CNPLD"
+      ],
+      "exclude": [],
+      "units": {
+        "vff": [
+          1,
+          1
+        ],
+        "vivo": [
+          1,
+          1
+        ],
+        "oleno": [
+          1,
+          2
+        ]
+      },
+      "storageLimit": null
+    }
+  },
+  "storeOrder": [
+    "kv",
+    "lp",
+    "th",
+    "sd",
+    "cl",
+    "pp"
+  ],
+  "office": {
+    "_note": "商品タイプごとの補充元。会社(Zort アカウント)をまたいだ補充はしない: その会社に店の倉庫があるときだけ使う。",
+    "sources": {
+      "vff": [
+        [
+          "BFT",
+          "Office"
+        ],
+        [
+          "BFT",
+          "Online"
+        ]
+      ],
+      "socks": [
+        [
+          "BFT",
+          "Office"
+        ],
+        [
+          "BFT",
+          "Online"
+        ]
+      ],
+      "oleno": [
+        [
+          "BFT",
+          "Office"
+        ],
+        [
+          "BFT",
+          "Online"
+        ]
+      ],
+      "coolcore": [
+        [
+          "EDV",
+          "คลังสินค้าหลัก"
+        ]
+      ],
+      "vivo": [
+        [
+          "BFT",
+          "Office"
+        ],
+        [
+          "BFT",
+          "Online"
+        ],
+        [
+          "EDV",
+          "คลังสินค้าหลัก"
+        ]
+      ]
+    },
+    "dnFrom": {
+      "BFT": "Office",
+      "EDV": "คลังสินค้าหลัก"
+    }
+  },
+  "holdWarehouse": {
+    "name": "รอ",
+    "windowDays": 45,
+    "_note": "保留倉庫への一時移動は元の店の在庫として数える。この日数より前の移動は見ない。"
+  },
+  "notify": {
+    "deptDaysBefore": 3,
+    "directHour": 10,
+    "preselectWithinDays": 1
+  },
+  "kinds": {
+    "direct": {
+      "label": "直営店",
+      "weight": 1
+    },
+    "deptOwn": {
+      "label": "百貨店内の自社店舗",
+      "weight": 0.85,
+      "weeklyMinSold": 12
+    },
+    "dept": {
+      "label": "百貨店",
+      "weight": 0.7,
+      "weeklyMinSold": 12,
+      "minOfficeSizes": 2
+    },
+    "online": {
+      "label": "オンライン",
+      "weight": 1
+    },
+    "event": {
+      "label": "イベント",
+      "weight": 1
+    },
+    "consign": {
+      "label": "委託先",
+      "weight": 1
+    }
+  },
+  "channels": {
+    "onlineChannels": [
+      "Shopee",
+      "Shopee VFF",
+      "Shopee BFI",
+      "Lazada",
+      "Facebook",
+      "LINE",
+      "Instagram",
+      "Website",
+      "barefootinc",
+      "TikTok"
+    ],
+    "eventWarehouses": [
+      "Event 1",
+      "Event 2",
+      "CART Central LP"
+    ],
+    "consignWarehouses": [
+      "Banana Run",
+      "Avarin",
+      "Run2Paradise",
+      "Runnercart",
+      "Anvil Camp",
+      "Caveman",
+      "EastWest",
+      "Highlandner",
+      "Pathwild",
+      "Central Chidlom",
+      "Art of Golf",
+      "UB Runner",
+      "Destiny",
+      "P'pok"
+    ],
+    "consignNumberPrefix": [
+      "IV"
+    ],
+    "ignoreWarehouses": [
+      "Siam Discovery",
+      "Central CL"
+    ]
+  },
+  "grade": {
+    "_note": "ランクの境目(月平均)。level = sku / modelColor / model のどの単位の月平均で決めるか。8 章のテストで確定済みの計画に一番近いものを選ぶ。",
+    "level": "modelColor",
+    "A": 3,
+    "B": 1.5,
+    "sModelCompanyPerMonth": 150,
+    "refill": [
+      "S",
+      "A",
+      "B"
+    ],
+    "alwaysCarry": [
+      "Groundsplay LS",
+      "Scramkey"
+    ]
+  },
+  "target": {
+    "interval": {
+      "weekly": 0.25,
+      "twiceMonthly": 0.5
+    },
+    "safety": {
+      "S": 1,
+      "A": 1,
+      "B": 0.5,
+      "C": 0.5,
+      "D": 0.5
+    },
+    "officeCover": [
+      {
+        "below": 3,
+        "factor": 0.5
+      },
+      {
+        "below": 6,
+        "factor": 1
+      },
+      {
+        "factor": 1.2
+      }
+    ],
+    "arrival": [
+      {
+        "withinMonths": 1,
+        "factor": 1.2
+      },
+      {
+        "withinMonths": 3,
+        "factor": 1
+      },
+      {
+        "factor": 0.8
+      }
+    ],
+    "type": {
+      "vff": 1,
+      "vivo": 1,
+      "socks": 1,
+      "oleno": 1,
+      "coolcore": 0.75
+    },
+    "popularSize": {
+      "types": [
+        "vff",
+        "vivo"
+      ],
+      "companySoldThisYear": 10,
+      "_provisional": true
+    },
+    "officeZeroMaxStoreStock": 1,
+    "skipIfNoSaleSinceLastRefill": true
+  },
+  "newProducts": {
+    "_note": "販売開始から withinMonths か月以内、または list にあるモデル(発売前を含む)。似たモデルの店別販売比率で配分し、sizes のサイズを 1 足ずつ埋める。",
+    "withinMonths": 3,
+    "sizes": [
+      "W37",
+      "W38",
+      "W39",
+      "W40",
+      "W41",
+      "M40",
+      "M41",
+      "M42",
+      "M43",
+      "M44",
+      "M45"
+    ],
+    "fillQty": 1,
+    "list": []
+  },
+  "paradisePark": {
+    "store": "pp",
+    "keepMonths": 4,
+    "keepMin": 1,
+    "refillMaxPerSize": 2,
+    "surplusOfficeMonths": 6,
+    "newWithinMonths": 6,
+    "weekendOnline": {
+      "_note": "金 14:00〜日 16:00 の LINE・Shopee・Lazada の注文は Paradise Park の店の在庫から発送している。時刻のない注文は金・土・日とも含める(12/23 の一覧と同じ)。",
+      "channels": [
+        "LINE",
+        "Shopee",
+        "Shopee VFF",
+        "Shopee BFI",
+        "Lazada"
+      ],
+      "from": {
+        "weekday": 5,
+        "hour": 14
+      },
+      "to": {
+        "weekday": 0,
+        "hour": 16
+      },
+      "since": "2026-09-25",
+      "excludeSpecialPeriods": true
+    }
+  },
+  "allocation": {
+    "officeReserve": 2,
+    "shareFrom": "2026-10-01",
+    "minSharePct": 10,
+    "_provisional": [
+      "officeReserve",
+      "minSharePct",
+      "kinds.*.weight"
+    ]
+  },
+  "skip": {
+    "minShoePairs": 12,
+    "recentDays": 4,
+    "recentMinSold": 3,
+    "_provisional": [
+      "minShoePairs",
+      "kinds.*.weeklyMinSold"
+    ]
+  },
+  "limits": {
+    "warehouseDailyQty": null,
+    "_note": "倉庫の 1 日の作業量(個)。店ごとの保管スペースは stores.<店>.storageLimit。空欄(null)のときは上限なし。"
+  },
+  "discontinued": [
+    {
+      "model": "V-Alpha",
+      "colors": "*"
+    },
+    {
+      "model": "V-Run",
+      "colors": [
+        "Black/Blue",
+        "Black/Fig",
+        "Dusty Pink"
+      ]
+    }
+  ],
+  "oldCoolcore": {
+    "_note": "Coolcore で名前に CP が付かないもの(旧商品。イベントで売り切る)。",
+    "keepPattern": "\\bCP\\b"
+  },
+  "storeColorOnly": {
+    "_note": "今その店に在庫がある色だけを補充の対象にするモデル。",
+    "models": [
+      "V-Soul"
+    ]
+  },
+  "returnBlockDays": 30,
+  "specialPeriods": [
+    {
+      "name": "Shopee 10.10",
+      "from": "2026-10-09",
+      "to": "2026-10-11",
+      "kinds": [
+        "online"
+      ]
+    },
+    {
+      "name": "Shopee 11.11",
+      "from": "2026-11-10",
+      "to": "2026-11-12",
+      "kinds": [
+        "online"
+      ]
+    },
+    {
+      "name": "Shopee 12.12",
+      "from": "2026-12-11",
+      "to": "2026-12-13",
+      "kinds": [
+        "online"
+      ]
+    }
+  ],
+  "leadTimeMonths": {
+    "vff": 1,
+    "vivo": 1,
+    "socks": 1,
+    "oleno": 4,
+    "coolcore": 1,
+    "_note": "vff は ETD + この月数がタイ着の予定。oleno は発注からの納期。"
+  },
+  "skuMerge": [
+    {
+      "from": "BFJ0002(",
+      "to": "BFJ0001(",
+      "note": "BFJ Free Socks は BFJ Socks と同じ商品として合算"
+    }
+  ],
+  "skuTypes": {
+    "vff": "^VFF\\d",
+    "vivo": "^VV\\d",
+    "bfj": "^BFJ\\d",
+    "oleno": "^OLN\\d",
+    "coolcore": "^(CC|CP)\\d",
+    "vffSocks": "^VFF00(16|27|28|29)",
+    "ignore": "^(MTB\\d|VFF0000)"
+  },
+  "monthDays": 30.4,
+  "year": 2026,
+  "sources": {
+    "_note": "stock-dashboard のデータの読み先 (在庫表・未入荷・百貨店の販売)",
+    "stockDashboard": "https://bft-stock.vercel.app",
+    "stockDashboardRaw": "https://raw.githubusercontent.com/KeisukeKirby/stock-dashboard/claude/dashboard-table-github-vercel-uysu0a",
+    "stockDashboardList": "https://api.github.com/repos/KeisukeKirby/stock-dashboard/contents",
+    "salesRecordFileId": "1QmoRDz_KrrUzEzkKGHQBGSt2TI0WDl4O",
+    "ordersParallel": 4
+  },
+  "approval": {
+    "by": "Shimada",
+    "_note": "承認する人 (パスワードなし・ボタン 1 つ)"
+  },
+  "nameFixes": {
+    "VV0009(OSD,M41)": "Vivo Primus Trail III All Weather FG(M41, Obsidian)",
+    "VV0009(OSD,M42)": "Vivo Primus Trail III All Weather FG(M42, Obsidian)",
+    "VV0009(OSD,M43)": "Vivo Primus Trail III All Weather FG(M43, Obsidian)",
+    "VV0009(OSD,M44)": "Vivo Primus Trail III All Weather FG(M44, Obsidian)",
+    "VV0009(OSD,M46)": "Vivo Primus Trail III All Weather FG(M46, Obsidian)",
+    "VV0009(SD,W36)": "Vivo Primus Trail III All Weather FG(W36, Sand)",
+    "VV0009(SD,W37)": "Vivo Primus Trail III All Weather FG(W37, Sand)",
+    "VV0009(SD,W38)": "Vivo Primus Trail III All Weather FG(W38, Sand)",
+    "VV0009(SD,W39)": "Vivo Primus Trail III All Weather FG(W39, Sand)",
+    "VV0009(SD,W40)": "Vivo Primus Trail III All Weather FG(W40, Sand)",
+    "CC0010(BC)": "Headband Studio(Blue Curaco)",
+    "CP0004(FU,24)": "CP Sports Chill Towel(Fuchsia)",
+    "VFF0008(LVD,W35)": "VFF V-Soul(W35, Lavender)",
+    "VFF0008(LVD,W36)": "VFF V-Soul(W36, Lavender)",
+    "VFF0008(LVD,W37)": "VFF V-Soul(W37, Lavender)",
+    "VFF0008(LVD,W38)": "VFF V-Soul(W38, Lavender)",
+    "VFF0008(LVD,W39)": "VFF V-Soul(W39, Lavender)",
+    "VFF0008(LVD,W40)": "VFF V-Soul(W40, Lavender)",
+    "VFF0008(LVD,W41)": "VFF V-Soul(W41, Lavender)",
+    "VFF0001(GY,M41)": "VFF V-Aqua(M41, Gray)",
+    "VFF0001(GY,M42)": "VFF V-Aqua(M42, Gray)",
+    "VFF0001(GY,M43)": "VFF V-Aqua(M43, Gray)",
+    "VFF0001(GY,M44)": "VFF V-Aqua(M44, Gray)",
+    "VFF0001(GY,M45)": "VFF V-Aqua(M45, Gray)",
+    "VFF0001(GYBL,W36)": "VFF V-Aqua(W36, Light Gray Blue)",
+    "VFF0001(GYBL,W37)": "VFF V-Aqua(W37, Light Gray Blue)",
+    "VFF0001(GYBL,W38)": "VFF V-Aqua(W38, Light Gray Blue)",
+    "VFF0001(GYBL,W39)": "VFF V-Aqua(W39, Light Gray Blue)",
+    "VFF0001(GYBL,W40)": "VFF V-Aqua(W40, Light Gray Blue)",
+    "VFF0001(GYBL,W41)": "VFF V-Aqua(W41, Light Gray Blue)",
+    "VV0011(BT/WT/GY,M40)": "Vivo Motus Strength(M40, Bright White/Gray)",
+    "VV0011(BT/WT/GY,M43)": "Vivo Motus Strength(M43, Bright White/Gray)",
+    "VV0011(BT/WT/GY,M44)": "Vivo Motus Strength(M44, Bright White/Gray)",
+    "VV0011(BT/WT/GY,W36)": "Vivo Motus Strength(W36, Bright White/Gray)",
+    "VV0011(BT/WT/GY,W37)": "Vivo Motus Strength(W37, Bright White/Gray)",
+    "VV0011(BT/WT/GY,W40)": "Vivo Motus Strength(W40, Bright White/Gray)",
+    "VV0011(OSD/GY,M40)": "Vivo Motus Strength(M40, Obsidian/Gray)",
+    "VV0011(OSD/GY,W35)": "Vivo Motus Strength(W35, Obsidian/Gray)",
+    "VV0011(OSD/GY,W36)": "Vivo Motus Strength(W36, Obsidian/Gray)",
+    "VV0011(OSD/GY,W37)": "Vivo Motus Strength(W37, Obsidian/Gray)",
+    "VV0011(OSD/GY,W40)": "Vivo Motus Strength(W40, Obsidian/Gray)",
+    "VFF0006(GY /CM,M42)": "VFF0006(GY/CM,M42)",
+    "VFF0006(GY /CM,M43)": "VFF0006(GY/CM,M43)",
+    "VFF0006(GY /CM,M44)": "VFF0006(GY/CM,M44)",
+    "VFF0006(GY /CM,M45)": "VFF0006(GY/CM,M45)",
+    "VFF0006(GY/ CM,M41)": "VFF0006(GY/CM,M41)",
+    "VV0004(DT/RO,W37)": "Vivo Primus Lite IV(W37, Dusty Rose)",
+    "VV0004(DT/RO,W38)": "Vivo Primus Lite IV(W38, Dusty Rose)",
+    "VV0004(DT/RO,W39)": "Vivo Primus Lite IV(W39, Dusty Rose)",
+    "VV0004(MN,M41)": "Vivo Primus Lite IV(M41, Midnight)",
+    "VV0004(MN,M44)": "Vivo Primus Lite IV(M44, Midnight)",
+    "VV0004(MN,M45)": "Vivo Primus Lite IV(M45, Midnight)",
+    "VV0004(MNR,M41)": "Vivo Primus Lite IV(M41, Mineral)",
+    "VV0004(MNR,M44)": "Vivo Primus Lite IV(M44, Mineral)",
+    "VV0004(MNR,W36)": "Vivo Primus Lite IV(W36, Mineral)",
+    "VV0004(MNR,W39)": "Vivo Primus Lite IV(W39, Mineral)",
+    "VV0004(OSD,M41)": "Vivo Primus Lite IV(M41, Obsidian)",
+    "VV0004(OSD,M43)": "Vivo Primus Lite IV(M43, Obsidian)",
+    "VV0004(OSD,M44)": "Vivo Primus Lite IV(M44, Obsidian)",
+    "VV0004(OSD,W36)": "Vivo Primus Lite IV(W36, Obsidian)",
+    "VV0018(OSD,M42)": "Vivo Primus Trail III All Weather FG(M42, Obsidian)",
+    "VV0018(OSD,M43)": "Vivo Primus Trail III All Weather FG(M43, Obsidian)"
+  }
+}

@@ -13,6 +13,7 @@
 | bd-dashboard | bd/ | claude/laughing-pascal-1qck8z |
 | warehouse-sale-lp | warehouse-sale-lp/ | claude/warehouse-sale-lp |
 | terminal21-rama3-lp | terminal21-rama3-lp/ | claude/youthful-ramanujan-135dzb |
+| refill-planner（補充提案ページ） | refill/ | claude/refill-planner |
 
 1. **対象は 1 つだけ**: 依頼されたプロジェクトのフォルダだけを変更する。ほかのプロジェクトのフォルダは触らない。
 2. **プッシュは最小限**: 修正はまとめてコミットし、プッシュは 1 回の依頼につき原則 1 回。公開に必要なブランチ（そのプロジェクトの本番ブランチ）以外へは、必要がない限りプッシュしない。

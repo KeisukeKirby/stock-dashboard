@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
+  "functions": {
+    "api/zort.js": { "maxDuration": 60 },
+    "api/zort-sales.js": { "maxDuration": 60 },
+    "api/orders.js": { "maxDuration": 60 },
+    "api/source.js": { "maxDuration": 30 },
+    "api/dn.js": { "maxDuration": 60 }
+  },
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "cleanUrls": true,
+  "headers": [
+    { "source": "/((?!api/|vendor/).*)", "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }] },
+    { "source": "/vendor/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
+  ]
+}
